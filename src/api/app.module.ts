@@ -19,6 +19,7 @@ import { RegisterService } from './register/register.service.js';
 import { Tickets } from './register/tickets.js';
 import type { Config } from './config.js';
 import type { Db } from './db/database.js';
+import { FilesController } from './files/files.controller.js';
 import { FILES, type FileStore } from './files/store.js';
 import { CLOCK, type Clock } from './ports/clock.js';
 import { SMS, type SmsSender } from './ports/sms.js';
@@ -32,7 +33,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DiscoveryModule],
-      controllers: [CodesController, RegisterController, AuthController, MeController, AdminController, ResetController, ...controllers],
+      controllers: [CodesController, RegisterController, AuthController, MeController, AdminController, ResetController, FilesController, ...controllers],
       providers: [
         { provide: CONFIG, useValue: ports.config },
         { provide: DB, useValue: ports.db },
