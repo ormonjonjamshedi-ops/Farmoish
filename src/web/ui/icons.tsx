@@ -1,0 +1,16 @@
+const shapes = {
+  list: <path d="M8 4h8v3H8zM8 5.5H5V21h14V5.5h-3M8.5 12h7M8.5 16h5" />, plus: <path d="M12 5v14M5 12h14" />,
+  out: <path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4" />, user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-9 16-9 16 0" /></>,
+  shop: <path d="M4 12v8h16v-8M10 20v-5h4v5M5 4h14l2 5a3 3 0 0 1-6 0a3 3 0 0 1-6 0a3 3 0 0 1-6 0z" />,
+  firm: <><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z" /><circle cx="7" cy="18" r="2" /><circle cx="17.5" cy="18" r="2" /></>,
+  next: <path d="M9 5l7 7-7 7" />, back: <path d="M15 5l-7 7 7 7" />, check: <path d="M5 13l4.5 4.5L19 7" />, close: <path d="M6 6l12 12M18 6L6 18" />,
+  warn: <><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5v.1" /></>, clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></>,
+  file: <path d="M6 3h8l5 5v13H6zM14 3v5h5" />, image: <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="8.5" cy="9.5" r="1.8" /><path d="M4 18l5.5-5.5 4 4 2.5-2.5 4.5 4.5" /></>,
+  lock: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>, sms: <path d="M4 5h16v12H10l-4 4v-4H4zM8 11h8" />,
+  wifi: <path d="M3 9q9-7 18 0M6.5 13q5.5-4 11 0M10 17q2-1.5 4 0M4 3l16 18" />, spin: <path d="M12 3a9 9 0 1 1-9 9" />,
+};
+export type IconName = keyof typeof shapes;
+
+export const Icon = ({ name, size = 22 }: { name: IconName; size?: number }) => (
+  <svg className={name === 'spin' ? 'icon spin' : 'icon'} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">{shapes[name]}</svg>
+);

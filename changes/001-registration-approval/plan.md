@@ -98,7 +98,7 @@ API tests are in `src/api/test/`, browser tests in `e2e/`. Browser tests run in 
 - [x] T12 — Forgotten password, the same for every number · AC: 001-AC50, 001-AC51, 001-AC65 · files: src/api/auth/reset.ts, src/api/test/reset.test.ts
 - [x] T13 — Own profile and file access · AC: 001-AC48, 001-AC49, 001-AC56, 001-AC57 · files: src/api/me/, src/api/files/files.controller.ts, src/api/test/profile.test.ts
 - [x] T14 — Site shell: language detection and switch, API client, first page, Playwright setup · AC: 001-AC1, 001-AC2, 001-AC3, 001-AC55 · files: src/web/app/layout.tsx, src/web/app/page.tsx, src/web/i18n/, src/web/lib/api.ts, src/web/next.config.ts, playwright.config.ts, e2e/shell.spec.ts
-- [ ] T15 — Two design variants of the login screen and the admin request list, at 390 and 1440 px; STOP and let the owner choose; write the choice in the Log, keep it as the shared components and delete the other · AC: 001-AC26, 001-AC45 · files: src/web/app/variants/, src/web/ui/, src/web/app/globals.css
+- [x] T15 — Two design variants of the login screen and the admin request list, at 390 and 1440 px; STOP and let the owner choose; write the choice in the Log, keep it as the shared components and delete the other · AC: 001-AC26, 001-AC45 · files: src/web/app/variants/, src/web/ui/, src/web/app/globals.css
 - [ ] T16 — No-access page, file links, error page with «Аз нав», offline message, offline page · AC: 001-AC56, 001-AC57, 001-AC59, 001-AC66 · files: src/web/app/no-access/, src/web/app/files/[id]/route.ts, src/web/app/error.tsx, src/web/ui/offline.tsx, src/web/public/sw.js, src/web/public/offline.html, e2e/states.spec.ts
 - [ ] T17 — Category, number and code screens with the countdown · AC: 001-AC5, 001-AC6, 001-AC7, 001-AC8, 001-AC9, 001-AC10, 001-AC11, 001-AC12, 001-AC13, 001-AC14, 001-AC15 · files: src/web/app/register/, src/web/ui/code-form.tsx, e2e/register-code.spec.ts
 - [ ] T18 — Firm form and the shared form behaviour (empty fields, failure keeps data) · AC: 001-AC16, 001-AC18, 001-AC19, 001-AC23 · files: src/web/app/register/firm/, src/web/ui/form.tsx, e2e/register-firm.spec.ts
@@ -195,3 +195,4 @@ API tests are in `src/api/test/`, browser tests in `e2e/`. Browser tests run in 
 ## Log
 - 2026-12-29 — created.
 - 2026-12-29 — the owner wants to see 2 design variants and choose before the screens are built (T15).
+- 2026-12-29 — T15: the owner rejected both variants and a third (shop awning), gave a CRM picture as the reference and chose the blue look made from it («Ҳа, сайтро соз»). Boards of every screen: `design/`. Chosen with it: the number of requests on the three status cards; size, date and «Дубора фиристодан» in the lists.
