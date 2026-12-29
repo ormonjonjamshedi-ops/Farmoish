@@ -45,7 +45,7 @@ export function Submit({ busy, busyText, children, kind = 'primary', ...button }
   const t = useText();
   const ready = useReady();
   return (
-    <button type="submit" {...button} className={`button ${busy || button.disabled ? 'off' : kind}`} disabled={busy || button.disabled || !ready}>
+    <button type="submit" {...button} className={`button ${kind}${busy || button.disabled ? ' off' : ''}`} disabled={busy || button.disabled || !ready}>
       {busy ? <><Icon name="spin" size={20} /><span>{busyText ?? t.wait}</span></> : children}
     </button>
   );
