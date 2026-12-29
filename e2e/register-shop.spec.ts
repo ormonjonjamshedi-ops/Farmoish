@@ -189,7 +189,7 @@ test('[001-AC17] a form of 40 MB goes through the site', async ({ page }, info) 
   await photo(page).setInputFiles(await full('photo.jpg', jpeg));
   await page.locator('.map-box').click();
   await send(page);
-  await sees(page, 'P09');
+  await expect(page.getByText(text('P09'))).toBeVisible({ timeout: 20_000 });
   const [row] = await saved(phone);
   expect(row.files.map((f: { bytes: number }) => f.bytes)).toEqual(Array(4).fill(10 * 1024 * 1024));
 });

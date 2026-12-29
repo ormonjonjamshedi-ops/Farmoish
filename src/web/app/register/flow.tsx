@@ -15,7 +15,7 @@ import { ShopForm } from './shop/shop-form';
 type State = 'phone' | 'code' | 'form' | 'done' | 'pending' | 'registered';
 
 /** Number → code → form → answer. `confirmed` opens the form at once: the number was confirmed before a reload. */
-export function RegisterFlow({ category, confirmed }: { category: 'firm' | 'shop'; confirmed: boolean }) {
+export function RegisterFlow({ category, confirmed, tiles = '' }: { category: 'firm' | 'shop'; confirmed: boolean; tiles?: string }) {
   const t = useText();
   const lang = useLang();
   const [state, setState] = useState<State>(confirmed ? 'form' : 'phone');
@@ -65,7 +65,7 @@ export function RegisterFlow({ category, confirmed }: { category: 'firm' | 'shop
       </AuthShell>
     );
   }
-  if (state === 'form') return <AuthShell step={3} wide={category === 'shop'}>{category === 'firm' ? <FirmForm onSent={onSent} /> : <ShopForm onSent={onSent} />}</AuthShell>;
+  if (state === 'form') return <AuthShell step={3} wide={category === 'shop'}>{category === 'firm' ? <FirmForm onSent={onSent} /> : <ShopForm onSent={onSent} tiles={tiles} />}</AuthShell>;
   return (
     <AuthShell>
       {state === 'done' && <BigMessage code="P09" icon="check" tone="good" />}

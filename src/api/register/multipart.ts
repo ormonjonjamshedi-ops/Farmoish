@@ -1,7 +1,8 @@
+import { MAX_DOCUMENTS, MAX_FILE_BYTES } from '@farmoish/contracts';
 import type { Request, Response } from 'express';
 import multer from 'multer';
 import { ApiError } from '../errors.js';
-import { MAX_DOCUMENTS, MAX_FILE_BYTES, type Upload } from '../files/checks.js';
+import type { Upload } from '../files/checks.js';
 
 export interface ShopUpload {
   body: Record<string, unknown>;

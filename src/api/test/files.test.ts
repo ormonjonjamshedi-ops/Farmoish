@@ -1,8 +1,9 @@
+import { MAX_FILE_BYTES } from '@farmoish/contracts';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { checkDocuments, checkPhoto, MAX_FILE_BYTES } from '../files/checks.js';
+import { checkDocuments, checkPhoto } from '../files/checks.js';
 import { diskStore } from '../files/store.js';
 import { jpeg, pdf, png, upload } from './samples.js';
 

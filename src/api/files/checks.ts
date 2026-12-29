@@ -1,7 +1,5 @@
+import { MAX_DOCUMENTS, MAX_FILE_BYTES } from '@farmoish/contracts';
 import { ApiError } from '../errors.js';
-
-export const MAX_FILE_BYTES = 10 * 1024 * 1024;
-export const MAX_DOCUMENTS = 3;
 
 export interface Upload { buffer: Buffer; originalname: string; size: number }
 export type Mime = 'image/jpeg' | 'image/png' | 'application/pdf';

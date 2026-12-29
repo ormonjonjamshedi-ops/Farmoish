@@ -9,3 +9,6 @@ export const location = z.object({
   lat: z.coerce.number().min(-90).max(90),
   lng: z.coerce.number().min(-180).max(180),
 });
+
+export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+export const MAX_DOCUMENTS = 3;
