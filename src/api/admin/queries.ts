@@ -22,8 +22,8 @@ export class AdminQueries {
       .orderBy(wanted === 'pending' ? asc(accounts.submittedAt) : desc(accounts.decidedAt));
     return {
       items: rows.map((a) => ({
-        id: a.id, role: a.role, name: a.name, phone: a.phone, submittedAt: a.submittedAt,
-        rejectReason: a.rejectReason, smsFailed: smsFailed(a, this.clock.now()),
+        id: a.id, role: a.role, name: a.name, phone: a.phone, size: a.size, submittedAt: a.submittedAt, decidedAt: a.decidedAt,
+        rejectReason: a.rejectReason, smsFailed: smsFailed(a, this.clock.now()), canResend: canResend(a),
       })),
     };
   }
