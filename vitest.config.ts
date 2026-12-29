@@ -5,5 +5,5 @@ export default defineConfig({
   resolve: {
     alias: { '@farmoish/contracts': fileURLToPath(new URL('./src/contracts/index.ts', import.meta.url)) },
   },
-  test: { include: ['src/**/*.test.ts'], exclude: ['**/node_modules/**', '**/dist/**'] },
+  test: { globalSetup: './src/tools/vitest-pg.mjs', include: ['src/**/*.test.ts'], exclude: ['**/node_modules/**', '**/dist/**'] },
 });
