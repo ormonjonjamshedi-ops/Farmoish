@@ -223,6 +223,8 @@ test.describe('forgotten password', () => {
     await sees(page, 'P22');
     await setPassword(page, 'Пароли-нав-2');
     await expect(page).toHaveURL(profile);
+    // The language of the page is kept with the account (AC4).
+    expect((await db.query('select lang from accounts where id = $1', [id])).rows).toEqual([{ lang: 'tg' }]);
     await shot(page, '001-AC51');
     const there = await other.newPage();
     await there.goto(profile);

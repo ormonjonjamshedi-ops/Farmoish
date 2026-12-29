@@ -104,6 +104,19 @@ test('[001-AC12] the button counts the seconds down and then sends a new code', 
   expect(await smsTo(phone)).toHaveLength(2);
 });
 
+test('[001-AC12] [001-AC13] a refused new code shows P06 and counts the seconds again', async ({ page }) => {
+  const phone = newPhone();
+  await page.clock.install();
+  await askCode(page, 'Фирма', phone);
+  const waiting = page.getByRole('button', { name: /^Коди нав: баъди \d+ сония$/ });
+  await expect(waiting).toBeDisabled();
+  await page.clock.fastForward(61_000);
+  await page.route('**/api/codes', (route) => route.fulfill({ status: 502, json: { code: 'P06' } }));
+  await button(page, 'Коди нав').click();
+  await sees(page, 'P06');
+  await expect(waiting).toBeDisabled();
+});
+
 test('[001-AC13] a refused SMS gets P06', async ({ page }) => {
   await askCode(page, 'Фирма', refusedPhone());
   await sees(page, 'P06');

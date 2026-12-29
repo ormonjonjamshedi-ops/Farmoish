@@ -48,6 +48,17 @@ describe('forgotten password', () => {
     }
   });
 
+  it('[001-AC4] the language of the reset page becomes the one of the account', async () => {
+    await approved();
+    const langNow = async () => (await t.db.query.accounts.findMany())[0]!.lang;
+    await ask();
+    await settle();
+    const cookie = cookieOf(await verify(lastCode()), 'reset_ticket')!;
+    const body = { password: 'new-password', repeat: 'new-password', lang: 'ru' };
+    expect((await t.request('POST', '/api/auth/reset', { cookie, body })).status).toBe(201);
+    expect(await langNow()).toBe('ru');
+  });
+
   it('[001-AC65] a refused SMS changes nothing in the answer', async () => {
     await approved();
     t.sms.refuse = true;
