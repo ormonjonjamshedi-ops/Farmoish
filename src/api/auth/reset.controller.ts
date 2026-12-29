@@ -7,7 +7,7 @@ import { CodesService } from '../codes/codes.service.js';
 import type { Db } from '../db/database.js';
 import { accounts } from '../db/schema.js';
 import { ApiError } from '../errors.js';
-import { field, phoneFrom } from '../input.js';
+import { field, langFrom, phoneFrom } from '../input.js';
 import { Tickets } from '../register/tickets.js';
 import { DB } from '../tokens.js';
 import { LoginAttempts } from './attempts.js';
@@ -45,8 +45,10 @@ export class ResetController {
     if (!account) throw new ApiError(400, 'P03');
     const password = field(body, 'password');
     if (!acceptablePassword(password, field(body, 'repeat'))) throw new ApiError(400, 'P22', { field: 'password' });
+    // This also signs the person in, so the page's language becomes the account's (AC4).
+    const lang = field(body, 'lang') === undefined ? account.lang : langFrom(body);
     await this.db.update(accounts)
-      .set({ passwordHash: await hashPassword(password), passwordIsTemporary: false })
+      .set({ passwordHash: await hashPassword(password), passwordIsTemporary: false, lang })
       .where(eq(accounts.id, account.id));
     await this.tickets.spend('reset', request.headers.cookie, response);
     await this.sessions.revokeAll(account.id);

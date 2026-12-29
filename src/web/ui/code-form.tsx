@@ -46,7 +46,11 @@ export function CodeForm({ hint, note, wait, onCode, onResend, onOtherPhone }: P
     setResending(true);
     void send(async () => {
       const result = await onResend();
-      if (!result.ok) return result;
+      if (!result.ok) {
+        // A refused SMS starts the wait as well (AC12, AC13).
+        if (result.code === 'P06') restart(60);
+        return result;
+      }
       setCode('');
       restart(result.data.retryAfterSec);
     });
