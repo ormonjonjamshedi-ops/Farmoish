@@ -8,7 +8,7 @@ import { outboxSender } from './ports/sms.js';
 const config = loadConfig();
 const database = connect(config.databaseUrl);
 await migrateDatabase(database.db);
-const app = await createApp({ config, database, clock: systemClock, sms: outboxSender(), files: diskStore(config.filesDir), log: console.log });
+const app = await createApp({ config, database, clock: systemClock, sms: outboxSender(process.env.SMS_OUTBOX), files: diskStore(config.filesDir), log: console.log });
 // Only the web server in front of it talks to the API.
 await app.listen(config.port, '127.0.0.1');
 console.log(`api: http://127.0.0.1:${config.port}`);

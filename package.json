@@ -12,16 +12,19 @@
   },
   "scripts": {
     "build:contracts": "tsc -p src/contracts/tsconfig.build.json",
-    "build": "npm run build:contracts && npm run build -w @farmoish/api",
-    "typecheck": "npm run build:contracts && tsc -p src/contracts/tsconfig.json && npm run typecheck -w @farmoish/api && tsc -p src/tools/tsconfig.json",
+    "build": "npm run build:contracts && npm run build -w @farmoish/api && npm run build -w @farmoish/web",
+    "typecheck": "npm run build:contracts && tsc -p src/contracts/tsconfig.json && npm run typecheck -w @farmoish/api && tsc -p src/tools/tsconfig.json && npm run typecheck -w @farmoish/web",
     "lint": "eslint .",
     "test": "vitest run",
     "admin": "tsx src/tools/admin.ts",
     "db:start": "node src/tools/pg.mjs start",
-    "db:stop": "node src/tools/pg.mjs stop"
+    "db:stop": "node src/tools/pg.mjs stop",
+    "dev": "npm run build:contracts && npm run db:start && node src/tools/dev.mjs",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "eslint": "^10.17.0",
     "typescript": "~6.0",
