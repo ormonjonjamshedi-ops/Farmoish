@@ -74,7 +74,7 @@ h2 { font-size: 1.125rem; font-weight: 650; overflow-wrap: anywhere; }
 .bar { display: flex; gap: 6px; margin-bottom: 20px; }
 .bar b { flex: 1; height: 5px; border-radius: 3px; background: #e0e3ec; }
 .bar .on { background: var(--main); }
-.pick { display: flex; align-items: center; gap: 16px; width: 100%; padding: 18px; border-radius: 20px; border: 1.5px solid var(--line); text-align: left; }
+.pick { text-decoration: none; display: flex; align-items: center; gap: 16px; width: 100%; padding: 18px; border-radius: 20px; border: 1.5px solid var(--line); text-align: left; }
 .pick:hover { border-color: var(--main); background: #f4f2ff; }
 .pick span { display: block; }
 .pick .tile { display: grid; }
