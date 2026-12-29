@@ -7,11 +7,11 @@ import { loadConfig } from '../api/config.js';
 import { connect, migrateDatabase } from '../api/db/database.js';
 import { acceptablePassword, normalizePhone } from '../contracts/index.js';
 
+/** Shows a star for every letter, so it is clear that the typing arrives while the password itself stays hidden. */
 function ask(prompt: string): Promise<string> {
-  let hidden = false;
   const output = new Writable({
-    write(chunk, _encoding, done) {
-      if (!hidden) process.stdout.write(chunk);
+    write(_chunk, _encoding, done) {
+      process.stdout.write(`\r\x1b[K${prompt}${'*'.repeat(reader.line?.length ?? 0)}`);
       done();
     },
   });
@@ -22,7 +22,6 @@ function ask(prompt: string): Promise<string> {
       process.stdout.write('\n');
       resolve(answer);
     });
-    hidden = true;
   });
 }
 
