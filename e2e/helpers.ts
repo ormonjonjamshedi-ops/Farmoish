@@ -32,3 +32,12 @@ export async function openForm(page: Page, category: 'Фирма' | 'Мағоз�
   await enterCode(page, await codeOf(phone));
   await expect(page.getByLabel(category === 'Фирма' ? 'Номи фирма' : 'Номи мағоза')).toBeVisible();
 }
+
+/** Map pictures come from the test itself, never from the internet. Returns the addresses asked for. */
+export async function fakeTiles(page: Page) {
+  const asked: string[] = [];
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkmPn/PwAFLgKXOrwz5AAAAABJRU5ErkJggg==', 'base64');
+  await page.route('**/test-tiles/**', (route) => { asked.push(route.request().url()); return route.fulfill({ contentType: 'image/png', body: png }); });
+  return asked;
+}
+export const marker = (page: Page) => page.locator('.leaflet-marker-icon');
