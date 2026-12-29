@@ -8,6 +8,8 @@ import { Resend } from './admin/resend.js';
 import { DecisionSms } from './admin/sms.js';
 import { LoginAttempts } from './auth/attempts.js';
 import { AuthController } from './auth/auth.controller.js';
+import { PasswordReset } from './auth/reset.js';
+import { ResetController } from './auth/reset.controller.js';
 import { Sessions } from './auth/sessions.js';
 import { MeController } from './me/me.controller.js';
 import { CodesController } from './codes/codes.controller.js';
@@ -30,7 +32,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DiscoveryModule],
-      controllers: [CodesController, RegisterController, AuthController, MeController, AdminController, ...controllers],
+      controllers: [CodesController, RegisterController, AuthController, MeController, AdminController, ResetController, ...controllers],
       providers: [
         { provide: CONFIG, useValue: ports.config },
         { provide: DB, useValue: ports.db },
@@ -42,6 +44,7 @@ export class AppModule {
         Tickets,
         Sessions,
         LoginAttempts,
+        PasswordReset,
         AdminQueries,
         Decisions,
         DecisionSms,

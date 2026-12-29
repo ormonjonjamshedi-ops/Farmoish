@@ -58,9 +58,11 @@ export class CodesService {
 
     if (deliver) {
       const sending = this.sms.send(phone, formatMessage('P01', lang, { code })).catch(async () => {
+        // In the background (forgotten password) nothing may differ between numbers (AC50, AC65).
+        if (background) return;
         // A refused request still starts the 60 seconds but is not one of the five (AC13).
         await this.db.update(phoneCodes).set({ counted: false, cancelledAt: now }).where(eq(phoneCodes.id, made.id));
-        if (!background) throw new ApiError(502, 'P06');
+        throw new ApiError(502, 'P06');
       });
       if (background) void sending.catch(() => {});
       else await sending;
