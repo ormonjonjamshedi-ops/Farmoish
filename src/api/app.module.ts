@@ -4,14 +4,16 @@ import { AccessGuard } from './access/access.guard.js';
 import { CodesController } from './codes/codes.controller.js';
 import { CodesService } from './codes/codes.service.js';
 import { RegisterController } from './register/register.controller.js';
+import { RegisterService } from './register/register.service.js';
 import { Tickets } from './register/tickets.js';
 import type { Config } from './config.js';
 import type { Db } from './db/database.js';
+import { FILES, type FileStore } from './files/store.js';
 import { CLOCK, type Clock } from './ports/clock.js';
 import { SMS, type SmsSender } from './ports/sms.js';
 import { CONFIG, DB } from './tokens.js';
 
-export interface Ports { config: Config; db: Db; clock: Clock; sms: SmsSender }
+export interface Ports { config: Config; db: Db; clock: Clock; sms: SmsSender; files: FileStore }
 
 @Module({})
 export class AppModule {
@@ -25,9 +27,11 @@ export class AppModule {
         { provide: DB, useValue: ports.db },
         { provide: CLOCK, useValue: ports.clock },
         { provide: SMS, useValue: ports.sms },
+        { provide: FILES, useValue: ports.files },
         { provide: APP_GUARD, useClass: AccessGuard },
         CodesService,
         Tickets,
+        RegisterService,
       ],
     };
   }
