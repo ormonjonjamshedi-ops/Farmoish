@@ -1,6 +1,8 @@
 import { Module, type DynamicModule, type Type } from '@nestjs/common';
 import { APP_GUARD, DiscoveryModule } from '@nestjs/core';
 import { AccessGuard } from './access/access.guard.js';
+import { CodesController } from './codes/codes.controller.js';
+import { CodesService } from './codes/codes.service.js';
 import type { Config } from './config.js';
 import type { Db } from './db/database.js';
 import { CLOCK, type Clock } from './ports/clock.js';
@@ -15,13 +17,14 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DiscoveryModule],
-      controllers: [...controllers],
+      controllers: [CodesController, ...controllers],
       providers: [
         { provide: CONFIG, useValue: ports.config },
         { provide: DB, useValue: ports.db },
         { provide: CLOCK, useValue: ports.clock },
         { provide: SMS, useValue: ports.sms },
         { provide: APP_GUARD, useClass: AccessGuard },
+        CodesService,
       ],
     };
   }
