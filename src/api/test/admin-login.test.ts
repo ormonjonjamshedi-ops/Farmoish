@@ -23,7 +23,7 @@ describe('admin login', () => {
   it('[001-AC24] a right password alone does not sign the admin in', async () => {
     await admin();
     const res = await login();
-    expect(res.body).toEqual({ step: 'code' });
+    expect(res.body).toEqual({ step: 'code', retryAfterSec: 60 });
     expect(cookieOf(res, 'sid')).toBeUndefined();
     expect(cookieOf(res, 'login_ticket')).toBeDefined();
     expect(t.sms.sent).toEqual([{ phone: `+992${PHONE}`, text: expect.stringMatching(/\d{6}/) }]);

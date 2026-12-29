@@ -41,3 +41,16 @@ export async function fakeTiles(page: Page) {
   return asked;
 }
 export const marker = (page: Page) => page.locator('.leaflet-marker-icon');
+
+export async function login(page: Page, phone: string, password: string) {
+  await page.goto('/login');
+  await page.getByLabel('Рақами телефон').fill(phone);
+  await page.getByLabel('Парол').fill(password);
+  await button(page, 'Даромадан').click();
+}
+
+export async function setPassword(page: Page, password: string, repeat = password) {
+  await page.getByLabel('Пароли нав').fill(password);
+  await page.getByLabel('Паролро боз нависед').fill(repeat);
+  await button(page, 'Нигоҳ доштан ва даромадан').click();
+}
