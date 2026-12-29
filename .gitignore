@@ -8,3 +8,4 @@ playwright-report/
 next-env.d.ts
 *.tsbuildinfo
 src/web/AGENTS.md
+design/out/
