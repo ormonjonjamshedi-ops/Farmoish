@@ -2,7 +2,9 @@ import { Module, type DynamicModule, type Type } from '@nestjs/common';
 import { APP_GUARD, DiscoveryModule } from '@nestjs/core';
 import { AccessGuard } from './access/access.guard.js';
 import { AdminController } from './admin/admin.controller.js';
+import { Decisions } from './admin/decisions.js';
 import { AdminQueries } from './admin/queries.js';
+import { DecisionSms } from './admin/sms.js';
 import { LoginAttempts } from './auth/attempts.js';
 import { AuthController } from './auth/auth.controller.js';
 import { Sessions } from './auth/sessions.js';
@@ -40,6 +42,8 @@ export class AppModule {
         Sessions,
         LoginAttempts,
         AdminQueries,
+        Decisions,
+        DecisionSms,
         RegisterService,
       ],
     };
