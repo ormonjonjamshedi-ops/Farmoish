@@ -46,7 +46,7 @@ export const marker = (page: Page) => page.locator('.leaflet-marker-icon');
 export async function login(page: Page, phone: string, password: string) {
   await page.goto('/login');
   await page.getByLabel('Рақами телефон').fill(phone);
-  await page.getByLabel('Парол').fill(password);
+  await page.getByLabel('Парол', { exact: true }).fill(password);
   await button(page, 'Даромадан').click();
 }
 

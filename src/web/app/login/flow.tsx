@@ -6,7 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { useText } from '../../i18n/context';
 import { callApi, type ApiFailure } from '../../lib/api';
 import { CodeForm, type CodeSent } from '../../ui/code-form';
-import { Field, Heading, PhoneField, Submit } from '../../ui/parts';
+import { Heading, PasswordField, PhoneField, Submit } from '../../ui/parts';
 import { Failure, useSend } from '../../ui/send';
 
 type Answer = { step: 'done' | 'set-password' } | { step: 'code'; retryAfterSec: number };
@@ -59,7 +59,7 @@ export function LoginFlow() {
       <Heading title={t.signIn} />
       <Failure failure={wrongNumber ? undefined : failure} />
       <PhoneField value={phone} onChange={setPhone} error={wrongNumber ? 'P02' : undefined} autoComplete="username" />
-      <Field label={t.password} type="password" value={password} onChange={setPassword} autoComplete="current-password" />
+      <PasswordField label={t.password} value={password} onChange={setPassword} autoComplete="current-password" />
       <Submit busy={busy}>{t.signIn}</Submit>
       <div className="row between"><Link className="link" href="/forgot">{t.forgot}</Link><Link className="link" href="/register">{t.register}</Link></div>
     </form>

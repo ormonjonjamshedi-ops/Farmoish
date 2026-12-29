@@ -1,7 +1,7 @@
 'use client';
 
 import { formatMessage, type MessageKey } from '@farmoish/contracts';
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { useLang, useText } from '../i18n/context';
 import { useEarlyText, useReady } from './hydration';
 import { Icon, type IconName } from './icons';
@@ -19,9 +19,9 @@ export const Note = ({ code, tone = 'bad', icon = 'warn' }: { code: MessageKey; 
 export const FieldError = ({ id, code }: { id: string; code?: MessageKey }) =>
   code ? <div className="error" id={id} role="alert"><Icon name="warn" size={18} /><span><Message code={code} /></span></div> : null;
 
-type FieldProps = Omit<ComponentProps<'input'>, 'onChange' | 'prefix' | 'value' | 'ref'> & { label: string; value: string; error?: MessageKey; prefix?: string; onChange: (value: string) => void };
+type FieldProps = Omit<ComponentProps<'input'>, 'onChange' | 'prefix' | 'value' | 'ref'> & { label: string; value: string; error?: MessageKey; prefix?: string; end?: ReactNode; onChange: (value: string) => void };
 
-export function Field({ label, error, prefix, onChange, value, ...input }: FieldProps) {
+export function Field({ label, error, prefix, end, onChange, value, ...input }: FieldProps) {
   const id = useId();
   const ref = useEarlyText(value, onChange);
   return (
@@ -30,9 +30,21 @@ export function Field({ label, error, prefix, onChange, value, ...input }: Field
       <div className={error ? 'input bad' : 'input'}>
         {prefix && <span className="muted">{prefix}</span>}
         <input {...input} ref={ref} value={value} id={id} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} onChange={(e) => onChange(e.target.value)} />
+        {end}
       </div>
       <FieldError id={`${id}-error`} code={error} />
     </div>
+  );
+}
+
+/** A password is dots until the person presses the eye; pressing it keeps the text and the cursor in the field. */
+export function PasswordField(props: Omit<FieldProps, 'type' | 'prefix' | 'end'>) {
+  const t = useText();
+  const [shown, setShown] = useState(false);
+  return (
+    <Field {...props} type={shown ? 'text' : 'password'} autoCapitalize="none" autoCorrect="off" spellCheck={false} end={
+      <button type="button" className="eye" aria-label={shown ? t.hidePassword : t.showPassword} onMouseDown={(e) => e.preventDefault()} onClick={() => setShown(!shown)}><Icon name={shown ? 'eyeOff' : 'eye'} /></button>
+    } />
   );
 }
 

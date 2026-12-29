@@ -7,6 +7,7 @@ const shapes = {
   warn: <><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5v.1" /></>, clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></>,
   file: <path d="M6 3h8l5 5v13H6zM14 3v5h5" />, image: <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="8.5" cy="9.5" r="1.8" /><path d="M4 18l5.5-5.5 4 4 2.5-2.5 4.5 4.5" /></>,
   lock: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>, sms: <path d="M4 5h16v12H10l-4 4v-4H4zM8 11h8" />,
+  eye: <><path d="M2 12q10-14 20 0q-10 14-20 0z" /><circle cx="12" cy="12" r="3" /></>, eyeOff: <><path d="M2 12q10-14 20 0q-10 14-20 0z" /><circle cx="12" cy="12" r="3" /><path d="M4 3l16 18" /></>,
   wifi: <path d="M3 9q9-7 18 0M6.5 13q5.5-4 11 0M10 17q2-1.5 4 0M4 3l16 18" />, spin: <path d="M12 3a9 9 0 1 1-9 9" />,
 };
 export type IconName = keyof typeof shapes;

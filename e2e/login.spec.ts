@@ -75,6 +75,37 @@ test('[001-AC43] own password opens the profile and the SMS password is dead', a
   await sees(page, 'P23');
 });
 
+test('[001-AC45] the eye shows the typed password and hides it again', async ({ page }) => {
+  await page.goto('/login');
+  const field = page.getByLabel('Парол', { exact: true });
+  await field.fill(OWN);
+  await expect(field).toHaveAttribute('type', 'password');
+  await button(page, 'Паролро нишон додан').click();
+  await expect(field).toHaveAttribute('type', 'text');
+  await expect(field).toHaveValue(OWN);
+  await expect(field).toBeFocused();
+  await expect(page).toHaveURL('/login');
+  await shot(page, '001-AC45', '-eye');
+  await button(page, 'Паролро пинҳон кардан').click();
+  await expect(field).toHaveAttribute('type', 'password');
+  await expect(field).toHaveValue(OWN);
+});
+
+test('[001-AC43] each new password has its own eye', async ({ page, context }) => {
+  const { id } = await givenAccount({ password: 'Az7kQ2mNpR', temporary: true });
+  await signIn(context, id);
+  await page.goto('/password');
+  const [one, two] = [page.getByLabel('Пароли нав', { exact: true }), page.getByLabel('Паролро боз нависед', { exact: true })];
+  await one.fill(OWN);
+  await two.fill(OWN);
+  await button(page, 'Паролро нишон додан').first().click();
+  await expect(one).toHaveAttribute('type', 'text');
+  await expect(two).toHaveAttribute('type', 'password');
+  await button(page, 'Паролро нишон додан').click();
+  await expect(two).toHaveAttribute('type', 'text');
+  await shot(page, '001-AC43', '-eye');
+});
+
 test('[001-AC44] short or different passwords get P22 and change nothing', async ({ page, context }) => {
   const { id } = await givenAccount({ password: 'Az7kQ2mNpR', temporary: true });
   await signIn(context, id);
@@ -196,7 +227,7 @@ test('[001-AC52] an ended session opens the login screen', async ({ page, contex
   await signIn(context, id, ended);
   await page.goto(profile);
   await expect(page).toHaveURL('/login');
-  await expect(page.getByLabel('Парол')).toBeVisible();
+  await expect(page.getByLabel('Парол', { exact: true })).toBeVisible();
   await shot(page, '001-AC52');
 });
 
