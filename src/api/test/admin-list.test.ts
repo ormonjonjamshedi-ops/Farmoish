@@ -33,6 +33,15 @@ describe('admin list', () => {
     expect((await get('?status=rejected')).body.items).toEqual([expect.objectContaining({ name: 'В', rejectReason: 'Ҳуҷҷат норавшан' })]);
   });
 
+  it('[001-AC27] the approved list tells the size, [001-AC63] and who can get the message again', async () => {
+    await givenAccount(t, { name: 'Нав', role: 'firm', size: 'large', status: 'approved', passwordIsTemporary: true, decidedAt: at(2) });
+    await givenAccount(t, { name: 'Кӯҳна', status: 'approved', decidedAt: at(1) });
+    expect((await get('?status=approved')).body.items).toEqual([
+      expect.objectContaining({ name: 'Нав', size: 'large', canResend: true, decidedAt: at(2).toISOString() }),
+      expect.objectContaining({ name: 'Кӯҳна', size: null, canResend: false, decidedAt: at(1).toISOString() }),
+    ]);
+  });
+
   it('[001-AC28] an empty list is not an error', async () => {
     for (const status of ['pending', 'approved', 'rejected']) {
       const res = await get(`?status=${status}`);

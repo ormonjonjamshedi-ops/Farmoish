@@ -7,6 +7,10 @@ export default defineConfig({
   timeout: 30_000,
   // The installed Chrome, with an empty temporary profile: nothing extra to download.
   use: { channel: 'chrome', locale: 'tg', serviceWorkers: 'block', actionTimeout: 15_000, baseURL: 'http://localhost:3100', viewport: { width: 390, height: 844 } },
+  projects: [
+    { name: 'first', testMatch: '*.first.ts' },
+    { name: 'all', testMatch: '*.spec.ts', dependencies: ['first'] },
+  ],
   webServer: [
     { command: 'npm run build:contracts && node src/tools/e2e-api.mjs', port: 3101, timeout: 120_000, reuseExistingServer: false },
     { command: 'npm run dev -w @farmoish/web -- -p 3100', url: 'http://localhost:3100', timeout: 180_000, reuseExistingServer: false, env: { API_URL: 'http://127.0.0.1:3101', MAP_TILES_URL: 'http://localhost:3100/test-tiles/{z}/{x}/{y}.png' } },
