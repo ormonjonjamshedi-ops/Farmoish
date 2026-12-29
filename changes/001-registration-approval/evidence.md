@@ -1,11 +1,11 @@
 ---
-status: draft
+status: review
 change: "001"
 ---
 
 # 001 — Evidence
 
-Built from the test results of 2026-12-29: 90 server tests and 93 browser tests passed, 0 failed.
+Checks of 2026-12-29, run from the package.json scripts (workflow.config.json has no commands): lint and typecheck clean, 94 server tests passed; after the review fixes 97 browser tests passed, 0 failed. Before them two full runs gave 94 of 95 and 95 of 95.
 
 ## Evidence
 <!-- Status cell starts with ✅ (proven), ⚠️ (done, not verified) or ❌ (not done). -->
@@ -14,7 +14,7 @@ Built from the test results of 2026-12-29: 90 server tests and 93 browser tests 
 | 001-AC1 | ✅ | test `[001-AC1] Russian browser gets Russian`; 0 server, 1 browser tests; evidence/001-AC1.png |
 | 001-AC2 | ✅ | test `[001-AC2] other browser languages get Tajik`; 0 server, 1 browser tests; evidence/001-AC2.png |
 | 001-AC3 | ✅ | test `[001-AC3] switch changes all texts and is remembered`; 2 server, 1 browser tests; evidence/001-AC3.png |
-| 001-AC4 | ✅ | test `[001-AC4] SMS uses the last language used`; 1 server, 0 browser tests |
+| 001-AC4 | ✅ | test `[001-AC4] a language chosen on the login screen is kept with the account`; 3 server, 1 browser tests |
 | 001-AC5 | ✅ | test `[001-AC5] a category must be chosen first`; 0 server, 1 browser tests; evidence/001-AC5.png |
 | 001-AC6 | ✅ | test `[001-AC6] a code is sent to the number, also written with spaces and the prefix`; 2 server, 1 browser tests; evidence/001-AC6.png |
 | 001-AC7 | ✅ | test `[001-AC19] a new firm needs a name, [001-AC7] and a full number`; 1 server, 2 browser tests; evidence/001-AC7.png |
@@ -22,16 +22,16 @@ Built from the test results of 2026-12-29: 90 server tests and 93 browser tests 
 | 001-AC9 | ✅ | test `[001-AC9] wrong and expired codes get P03`; 2 server, 1 browser tests; evidence/001-AC9.png |
 | 001-AC10 | ✅ | test `[001-AC10] the fifth wrong try gets P04 and the code is dead`; 2 server, 1 browser tests; evidence/001-AC10.png |
 | 001-AC11 | ✅ | test `[001-AC11] five admin codes in 24 hours are the limit`; 1 server, 2 browser tests; evidence/001-AC11.png |
-| 001-AC12 | ✅ | test `[001-AC12] the button counts the seconds down and then sends a new code`; 1 server, 1 browser tests; evidence/001-AC12.png |
-| 001-AC13 | ✅ | test `[001-AC13] a refused SMS shows P06 at the admin login`; 1 server, 2 browser tests; evidence/001-AC13.png |
+| 001-AC12 | ✅ | test `[001-AC12] the button counts the seconds down and then sends a new code`; 1 server, 2 browser tests; evidence/001-AC12.png |
+| 001-AC13 | ✅ | test `[001-AC13] a refused SMS shows P06 at the admin login`; 1 server, 3 browser tests; evidence/001-AC13.png |
 | 001-AC14 | ✅ | test `[001-AC14] a pending number gets P07 and no form`; 1 server, 1 browser tests; evidence/001-AC14.png |
 | 001-AC15 | ✅ | test `[001-AC15] a approved number gets P08 and no form`; 1 server, 1 browser tests; evidence/001-AC15.png |
 | 001-AC16 | ✅ | test `[001-AC16] firm request is pending`; 1 server, 1 browser tests; evidence/001-AC16.png |
 | 001-AC17 | ✅ | test `[001-AC17] shop request is pending with all its data`; 2 server, 2 browser tests; evidence/001-AC17-form.png, evidence/001-AC17.png |
 | 001-AC18 | ✅ | test `[001-AC18] a new form replaces the rejected request, also with another category`; 1 server, 1 browser tests; evidence/001-AC18.png |
 | 001-AC19 | ✅ | test `[001-AC19] a new firm needs a name, [001-AC7] and a full number`; 2 server, 3 browser tests; evidence/001-AC19-shop.png, evidence/001-AC19.png |
-| 001-AC20 | ✅ | test `[001-AC20] wrong type, over 10 MB and a fourth file get P11`; 3 server, 2 browser tests; evidence/001-AC20.png |
-| 001-AC21 | ✅ | test `[001-AC21] wrong photo type or size gets P12`; 1 server, 1 browser tests; evidence/001-AC21.png |
+| 001-AC20 | ✅ | test `[001-AC20] wrong type, over 10 MB and a fourth file get P11`; 4 server, 2 browser tests; evidence/001-AC20.png |
+| 001-AC21 | ✅ | test `[001-AC21] wrong photo type or size gets P12`; 2 server, 1 browser tests; evidence/001-AC21.png |
 | 001-AC22 | ✅ | test `[001-AC22] location refused shows Dushanbe`; 0 server, 1 browser tests; evidence/001-AC22.png |
 | 001-AC23 | ✅ | test `[001-AC23] data stays in the form`; 1 server, 2 browser tests; evidence/001-AC23-shop.png, evidence/001-AC23.png |
 | 001-AC24 | ✅ | test `[001-AC24] a right password alone does not sign the admin in`; 4 server, 1 browser tests; evidence/001-AC24.png |
@@ -50,12 +50,12 @@ Built from the test results of 2026-12-29: 90 server tests and 93 browser tests 
 | 001-AC37 | ✅ | test `[001-AC37] admin adds a firm`; 2 server, 1 browser tests; evidence/001-AC37-form.png, evidence/001-AC37.png |
 | 001-AC38 | ✅ | test `[001-AC38] a taken number gets P20`; 1 server, 1 browser tests; evidence/001-AC38.png |
 | 001-AC39 | ✅ | test `[001-AC39] a refused SMS keeps the status and P21 is shown`; 2 server, 1 browser tests; evidence/001-AC39-computer.png, evidence/001-AC39.png |
-| 001-AC40 | ✅ | test `[001-AC40] a new password works and the old one does not`; 1 server, 1 browser tests; evidence/001-AC40.png |
+| 001-AC40 | ⚠️ | test `[001-AC40] a new password works and the old one does not` is unstable: failed in 1 of 4 full runs on 2026-12-29 (stayed on /login), passed 40 of 40 alone and in the last three full runs; cause unknown. The server test passes; evidence/001-AC40.png |
 | 001-AC41 | ✅ | test `[001-AC41] the same reason is sent again`; 1 server, 1 browser tests; evidence/001-AC41.png |
 | 001-AC42 | ✅ | test `[001-AC42] the own password comes before every other page`; 1 server, 1 browser tests; evidence/001-AC42.png |
-| 001-AC43 | ✅ | test `[001-AC43] own password opens the profile and the SMS password is dead`; 1 server, 1 browser tests; evidence/001-AC43.png |
+| 001-AC43 | ✅ | test `[001-AC43] own password opens the profile and the SMS password is dead`; 1 server, 2 browser tests; evidence/001-AC43-eye.png, evidence/001-AC43.png |
 | 001-AC44 | ✅ | test `[001-AC44] short or different passwords get P22 and change nothing`; 1 server, 1 browser tests; evidence/001-AC44.png |
-| 001-AC45 | ✅ | test `[001-AC31] [001-AC45] from the registration to the profile: Фирма`; 2 server, 9 browser tests; evidence/001-AC45-firm.png, evidence/001-AC45-walk-firm.png, evidence/001-AC45-walk-shop.png, evidence/001-AC45.png |
+| 001-AC45 | ✅ | test `[001-AC31] [001-AC45] from the registration to the profile: Фирма`; 3 server, 10 browser tests; evidence/001-AC45-eye.png, evidence/001-AC45-firm.png, evidence/001-AC45-walk-firm.png, evidence/001-AC45-walk-shop.png, evidence/001-AC45.png |
 | 001-AC46 | ✅ | test `[001-AC46] the same answer for wrong, unknown, pending and rejected`; 1 server, 1 browser tests; evidence/001-AC46.png |
 | 001-AC47 | ✅ | test `[001-AC47] the fifth wrong password locks the number, also for the right password`; 2 server, 1 browser tests; evidence/001-AC47.png |
 | 001-AC48 | ✅ | test `[001-AC48] shop profile`; 2 server, 3 browser tests; evidence/001-AC48-computer.png, evidence/001-AC48.png |
@@ -82,12 +82,15 @@ Built from the test results of 2026-12-29: 90 server tests and 93 browser tests 
 - [x] typecheck
 - [x] lint
 - [x] tests
-- [ ] review (gate 4)
+- [ ] review (gate 4): four lenses read the change. Fixed: parallel logins blocked the site (AC45), login did not keep the language (AC4), a second press after a refused SMS opened the code screen (AC13). A second reading found two more, also fixed: the language after a password reset (AC4), the countdown after a refused new code (AC12). Open: the eye against Must NOT
 
 ## Not done
 - nothing
 
 ## Unsure about
+- [001-AC40] failed once in a full run; in another session an approve test failed once the same way (passed 3 of 3 alone). Cause not found. Dropped idle connections were tried as a cause: 1322 requests, no failure. A trace is now kept when a test fails.
+- [001-AC12] says 60 seconds per number; the code and the approved plan (D5) count per number and purpose, so registration and forgotten password can each send one SMS within a minute.
+- The eye in password fields was asked for by the owner on 2026-12-29 but is not in the spec, and Must NOT says a password may not be visible on any screen. The owner has to decide on the spec text.
 - The 40 MB shop form hung once in a full test run while a type check was rebuilding files beside it; it could not be repeated (48 direct uploads and every later run passed).
 - Browser location and safe cookies were tried on localhost only; HTTPS comes with the hosting.
 - The automatic tests use local map pictures; the real OpenStreetMap service was opened by hand once and worked.
