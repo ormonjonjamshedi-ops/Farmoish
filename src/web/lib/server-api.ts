@@ -38,3 +38,5 @@ export async function currentAccount(): Promise<Me> {
 export async function requireAdmin() {
   if ((await currentAccount()).role !== 'admin') redirect('/no-access');
 }
+
+export const homeOf = (me: Me) => (me.role === 'admin' ? '/admin/requests' : '/profile');

@@ -36,9 +36,9 @@ export class AuthController {
     });
     if (account.role === 'admin') {
       // The password alone opens nothing: a code goes to the admin's phone (AC24).
-      await this.codes.request(phone, 'admin_login', account.lang ?? 'tg');
+      const { retryAfterSec } = await this.codes.request(phone, 'admin_login', account.lang ?? 'tg');
       await this.tickets.issue('login', phone, response);
-      return { step: 'code' };
+      return { step: 'code', retryAfterSec };
     }
     await this.sessions.open(account.id, account.role, response);
     return { step: account.passwordIsTemporary ? 'set-password' : 'done' };

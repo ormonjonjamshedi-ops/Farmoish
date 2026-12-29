@@ -4,6 +4,7 @@ import type { MessageKey } from '@farmoish/contracts';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useText } from '../i18n/context';
 import type { ApiFailure, ApiResult } from '../lib/api';
+import { useEarlyText } from './hydration';
 import { FieldError, Heading, Note, Submit } from './parts';
 import { Failure, useSend } from './send';
 
@@ -30,6 +31,8 @@ export function CodeForm({ hint, note, wait, onCode, onResend, onOtherPhone }: P
   const t = useText();
   const id = useId();
   const [code, setCode] = useState('');
+  const change = (typed: string) => setCode(typed.replace(/\D/g, '').slice(0, 6));
+  const input = useEarlyText(code, change);
   const [left, restart] = useCountdown(wait);
   const [resending, setResending] = useState(false);
   const { busy, failure, send } = useSend();
@@ -58,8 +61,8 @@ export function CodeForm({ hint, note, wait, onCode, onResend, onOtherPhone }: P
       <div>
         <div className={wrong ? 'code bad' : 'code'}>
           {Array.from({ length: 6 }, (_, k) => <span key={k} className={k === Math.min(code.length, 5) ? 'next' : ''} aria-hidden="true">{code[k]}</span>)}
-          <input aria-label={t.code} aria-invalid={Boolean(wrong)} aria-describedby={wrong ? id : undefined} value={code} autoFocus
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" />
+          <input ref={input} aria-label={t.code} aria-invalid={Boolean(wrong)} aria-describedby={wrong ? id : undefined} value={code} autoFocus
+            onChange={(e) => change(e.target.value)} inputMode="numeric" autoComplete="one-time-code" />
         </div>
         <FieldError id={id} code={wrong} />
       </div>

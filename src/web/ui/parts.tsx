@@ -3,6 +3,7 @@
 import { formatMessage, type MessageKey } from '@farmoish/contracts';
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { useLang, useText } from '../i18n/context';
+import { useEarlyText, useReady } from './hydration';
 import { Icon, type IconName } from './icons';
 
 export const Logo = () => <div className="logo"><span className="mark"><Icon name="shop" size={20} /></span><span>Farmoish</span></div>;
@@ -18,16 +19,17 @@ export const Note = ({ code, tone = 'bad', icon = 'warn' }: { code: MessageKey; 
 export const FieldError = ({ id, code }: { id: string; code?: MessageKey }) =>
   code ? <div className="error" id={id} role="alert"><Icon name="warn" size={18} /><span><Message code={code} /></span></div> : null;
 
-type FieldProps = Omit<ComponentProps<'input'>, 'onChange' | 'prefix'> & { label: string; error?: MessageKey; prefix?: string; onChange: (value: string) => void };
+type FieldProps = Omit<ComponentProps<'input'>, 'onChange' | 'prefix' | 'value' | 'ref'> & { label: string; value: string; error?: MessageKey; prefix?: string; onChange: (value: string) => void };
 
-export function Field({ label, error, prefix, onChange, ...input }: FieldProps) {
+export function Field({ label, error, prefix, onChange, value, ...input }: FieldProps) {
   const id = useId();
+  const ref = useEarlyText(value, onChange);
   return (
     <div>
       <label className="label" htmlFor={id}>{label}</label>
       <div className={error ? 'input bad' : 'input'}>
         {prefix && <span className="muted">{prefix}</span>}
-        <input {...input} id={id} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} onChange={(e) => onChange(e.target.value)} />
+        <input {...input} ref={ref} value={value} id={id} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} onChange={(e) => onChange(e.target.value)} />
       </div>
       <FieldError id={`${id}-error`} code={error} />
     </div>
@@ -35,14 +37,15 @@ export function Field({ label, error, prefix, onChange, ...input }: FieldProps) 
 }
 
 export const PhoneField = (props: Omit<FieldProps, 'label' | 'prefix'>) => (
-  <Field {...props} label={useText().phone} prefix="+992" name="phone" type="tel" inputMode="numeric" maxLength={17} />
+  <Field {...props} label={useText().phone} prefix="+992" type="tel" inputMode="numeric" maxLength={17} />
 );
 
 /** The button that sends something: while it works it says so and cannot be pressed twice. */
 export function Submit({ busy, busyText, children, kind = 'primary', ...button }: ComponentProps<'button'> & { busy: boolean; busyText?: string; kind?: string }) {
   const t = useText();
+  const ready = useReady();
   return (
-    <button type="submit" {...button} className={`button ${busy ? 'off' : kind}`} disabled={busy || button.disabled}>
+    <button type="submit" {...button} className={`button ${busy || button.disabled ? 'off' : kind}`} disabled={busy || button.disabled || !ready}>
       {busy ? <><Icon name="spin" size={20} /><span>{busyText ?? t.wait}</span></> : children}
     </button>
   );

@@ -79,3 +79,16 @@ test('[001-AC8] a form whose confirmation is too old asks for the number again',
   await sees(page, 'P03');
   await expect(page.getByLabel('Рақами телефон')).toBeVisible();
 });
+
+test('[001-AC8] a number typed before the page is ready is not lost', async ({ page }) => {
+  let ready = () => {};
+  const wait = new Promise<void>((resolve) => { ready = resolve; });
+  await page.route('**/_next/static/**/*.js', async (route) => { await wait; await route.continue(); });
+  await page.goto('/register/firm', { waitUntil: 'commit' });
+  const phone = newPhone();
+  await page.getByLabel('Рақами телефон').fill(phone);
+  ready();
+  await button(page, 'Фиристодани код').click();
+  await expect(page.getByLabel('Коди SMS')).toBeVisible();
+  expect(await lastCode(phone)).toMatch(/^\d{6}$/);
+});

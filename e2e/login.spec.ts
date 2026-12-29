@@ -137,6 +137,7 @@ test.describe('forgotten password', () => {
   const askReset = async (page: Parameters<typeof login>[0], phone: string) => {
     await page.goto('/login');
     await page.getByRole('link', { name: 'Паролро фаромӯш кардам' }).click();
+    await expect(page).toHaveURL('/forgot');
     await page.getByLabel('Рақами телефон').fill(phone);
     await button(page, 'Фиристодани код').click();
   };

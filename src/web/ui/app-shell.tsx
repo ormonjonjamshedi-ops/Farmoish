@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useLang, useText } from '../i18n/context';
-import { callApi, type ApiFailure } from '../lib/api';
+import { callApi } from '../lib/api';
 import { Waves } from './art';
 import { Icon, type IconName } from './icons';
 import { LangSwitch } from './lang-switch';
-import { Logo, Note } from './parts';
+import { Logo } from './parts';
+import { Failure, useSend } from './send';
 
 type Place = 'requests' | 'new-firm' | 'profile';
 interface Props { place: Place; title: string; back?: string; children: ReactNode }
@@ -16,17 +17,18 @@ interface Props { place: Place; title: string; back?: string; children: ReactNod
 export function AppShell({ place, title, back, children }: Props) {
   const t = useText();
   const lang = useLang();
-  const [failure, setFailure] = useState<ApiFailure>();
+  const { busy, failure, send } = useSend();
   const items: [Place, string, IconName, string][] = place === 'profile'
     ? [['profile', '/profile', 'user', t.profile]]
     : [['requests', '/admin/requests', 'list', t.requests], ['new-firm', '/admin/firms/new', 'plus', t.newFirm]];
 
-  async function signOut() {
+  const signOut = () => send(async () => {
     const result = await callApi('POST', '/auth/logout');
-    // A full load, so nothing of the account stays in the page's memory. An ended session is signed out already.
-    if (result.ok || result.status === 401) window.location.assign('/login');
-    else setFailure(result);
-  }
+    // An ended session is signed out already.
+    if (!result.ok && result.status !== 401) return result;
+    // A full load, so nothing of the account stays in the page's memory.
+    window.location.assign('/login');
+  });
 
   return (
     <div className="app">
@@ -38,7 +40,7 @@ export function AppShell({ place, title, back, children }: Props) {
           {items.map(([key, href, icon, text]) => (
             <Link key={key} href={href} aria-current={key === place ? 'page' : undefined}><span className="spot"><Icon name={icon} /></span>{text}</Link>
           ))}
-          <button type="button" onClick={signOut}><span className="spot"><Icon name="out" /></span>{t.signOut}</button>
+          <button type="button" onClick={signOut} disabled={busy}><span className="spot"><Icon name="out" /></span>{t.signOut}</button>
         </nav>
         <main className="body">
           <div className="row between">
@@ -51,7 +53,7 @@ export function AppShell({ place, title, back, children }: Props) {
               <LangSwitch lang={lang} />
             </div>
           </div>
-          {failure && <Note code={failure.code} />}
+          <Failure failure={failure} retry={signOut} />
           {children}
         </main>
       </div>
