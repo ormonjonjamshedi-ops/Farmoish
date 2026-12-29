@@ -3,7 +3,7 @@
 import { normalizePhone } from '@farmoish/contracts';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
-import { useText } from '../../i18n/context';
+import { useLang, useText } from '../../i18n/context';
 import { callApi, type ApiFailure } from '../../lib/api';
 import { CodeForm, type CodeSent } from '../../ui/code-form';
 import { Heading, PasswordField, PhoneField, Submit } from '../../ui/parts';
@@ -16,6 +16,7 @@ const open = (path: string) => window.location.assign(path);
 /** Number and password; the admin also gives a code from an SMS (AC24). */
 export function LoginFlow() {
   const t = useText();
+  const lang = useLang();
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [wait, setWait] = useState<number>();
@@ -26,7 +27,7 @@ export function LoginFlow() {
     const full = normalizePhone(phone);
     if (!full) return setFailure({ ok: false, status: 400, code: 'P02', field: 'phone' });
     void send(async () => {
-      const result = await callApi<Answer>('POST', '/auth/login', { phone: full, password });
+      const result = await callApi<Answer>('POST', '/auth/login', { phone: full, password, lang });
       if (!result.ok) return result;
       if (result.data.step === 'code') setWait(result.data.retryAfterSec);
       else open(result.data.step === 'done' ? '/profile' : '/password');

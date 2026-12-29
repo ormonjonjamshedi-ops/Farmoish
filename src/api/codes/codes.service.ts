@@ -40,6 +40,8 @@ export class CodesService {
       const same = and(eq(phoneCodes.phone, phone), eq(phoneCodes.purpose, purpose));
       const [last] = await tx.select().from(phoneCodes).where(same).orderBy(desc(phoneCodes.createdAt)).limit(1);
       const since = last ? (now.getTime() - last.createdAt.getTime()) / 1000 : Infinity;
+      // Only a refused SMS is not counted: nothing went out, so the answer stays the same until a minute has passed (AC13).
+      if (since < RESEND_AFTER_SEC && !last!.counted) return { refused: true };
       if (since < RESEND_AFTER_SEC) return { wait: Math.ceil(RESEND_AFTER_SEC - since) };
 
       const recent = await tx.select({ id: phoneCodes.id }).from(phoneCodes)
@@ -54,6 +56,7 @@ export class CodesService {
     });
 
     if ('wait' in made) return { retryAfterSec: made.wait! };
+    if ('refused' in made) throw new ApiError(502, 'P06');
     if ('limit' in made) throw new ApiError(429, 'P05');
 
     if (deliver) {

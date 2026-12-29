@@ -7,7 +7,7 @@ import { CodesService } from '../codes/codes.service.js';
 import type { Db } from '../db/database.js';
 import { accounts } from '../db/schema.js';
 import { ApiError } from '../errors.js';
-import { field, phoneFrom } from '../input.js';
+import { field, langFrom, phoneFrom } from '../input.js';
 import { Tickets } from '../register/tickets.js';
 import { DB } from '../tokens.js';
 import { LoginAttempts } from './attempts.js';
@@ -29,14 +29,17 @@ export class AuthController {
   async login(@Body() body: unknown, @Res({ passthrough: true }) response: Response) {
     const phone = phoneFrom(body);
     const password = String(field(body, 'password') ?? '').slice(0, 200);
-    const account = await this.attempts.guard(phone, async () => {
-      const [found] = await this.db.select().from(accounts).where(eq(accounts.phone, phone));
+    const account = await this.attempts.guard(phone, async (tx) => {
+      const [found] = await tx.select().from(accounts).where(eq(accounts.phone, phone));
       const usable = found?.status === 'approved' ? found : undefined;
       return (await passwordMatches(usable?.passwordHash, password)) ? usable! : null;
     });
+    // The language chosen before the login becomes the account's, so the next SMS uses it (AC4).
+    const lang = field(body, 'lang') === undefined ? account.lang : langFrom(body);
+    if (lang !== account.lang) await this.db.update(accounts).set({ lang }).where(eq(accounts.id, account.id));
     if (account.role === 'admin') {
       // The password alone opens nothing: a code goes to the admin's phone (AC24).
-      const { retryAfterSec } = await this.codes.request(phone, 'admin_login', account.lang ?? 'tg');
+      const { retryAfterSec } = await this.codes.request(phone, 'admin_login', lang ?? 'tg');
       await this.tickets.issue('login', phone, response);
       return { step: 'code', retryAfterSec };
     }

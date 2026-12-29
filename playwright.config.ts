@@ -6,7 +6,7 @@ export default defineConfig({
   workers: 4,
   timeout: 30_000,
   // The installed Chrome, with an empty temporary profile: nothing extra to download.
-  use: { channel: 'chrome', locale: 'tg', serviceWorkers: 'block', actionTimeout: 15_000, baseURL: 'http://localhost:3100', viewport: { width: 390, height: 844 } },
+  use: { channel: 'chrome', locale: 'tg', trace: 'retain-on-failure', serviceWorkers: 'block', actionTimeout: 15_000, baseURL: 'http://localhost:3100', viewport: { width: 390, height: 844 } },
   projects: [
     { name: 'first', testMatch: '*.first.ts' },
     { name: 'all', testMatch: '*.spec.ts', dependencies: ['first'] },
