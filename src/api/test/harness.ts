@@ -25,6 +25,7 @@ export class FakeSms implements SmsSender {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface Reply { status: number; body: any; cookies: string[] }
 export interface RequestOptions { body?: unknown; form?: FormData; cookie?: string; headers?: Record<string, string> }
 

@@ -1,0 +1,25 @@
+import { applyDecorators, createParamDecorator, SetMetadata, type ExecutionContext } from '@nestjs/common';
+import type { Role } from '../db/schema.js';
+
+export const ACCESS = 'access';
+export const ALLOW_TEMPORARY = 'allow-temporary-password';
+/** A route with no mark needs a session, the same as @SignedIn (plan D11). */
+export type Access = 'public' | 'signed-in' | 'admin';
+
+export const Public = () => SetMetadata(ACCESS, 'public' satisfies Access);
+export const SignedIn = () => SetMetadata(ACCESS, 'signed-in' satisfies Access);
+export const Admin = () => SetMetadata(ACCESS, 'admin' satisfies Access);
+/** Also open to someone who still has the password from the SMS. */
+export const AllowTemporaryPassword = () => applyDecorators(SetMetadata(ALLOW_TEMPORARY, true));
+
+export interface CurrentSession {
+  tokenHash: string;
+  accountId: string;
+  role: Role;
+  phone: string;
+  passwordIsTemporary: boolean;
+}
+
+export const Session = createParamDecorator(
+  (_: unknown, context: ExecutionContext) => context.switchToHttp().getRequest().session as CurrentSession,
+);

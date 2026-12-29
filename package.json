@@ -12,8 +12,8 @@
   },
   "scripts": {
     "build:contracts": "tsc -p src/contracts/tsconfig.build.json",
-    "build": "npm run build:contracts",
-    "typecheck": "npm run build:contracts && tsc -p src/contracts/tsconfig.json",
+    "build": "npm run build:contracts && npm run build -w @farmoish/api",
+    "typecheck": "npm run build:contracts && tsc -p src/contracts/tsconfig.json && npm run typecheck -w @farmoish/api",
     "lint": "eslint .",
     "test": "vitest run",
     "db:start": "node src/tools/pg.mjs start",

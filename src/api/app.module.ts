@@ -1,0 +1,28 @@
+import { Module, type DynamicModule, type Type } from '@nestjs/common';
+import { APP_GUARD, DiscoveryModule } from '@nestjs/core';
+import { AccessGuard } from './access/access.guard.js';
+import type { Config } from './config.js';
+import type { Db } from './db/database.js';
+import { CLOCK, type Clock } from './ports/clock.js';
+import { SMS, type SmsSender } from './ports/sms.js';
+import { CONFIG, DB } from './tokens.js';
+
+export interface Ports { config: Config; db: Db; clock: Clock; sms: SmsSender }
+
+@Module({})
+export class AppModule {
+  static register(ports: Ports, controllers: Type[] = []): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [DiscoveryModule],
+      controllers: [...controllers],
+      providers: [
+        { provide: CONFIG, useValue: ports.config },
+        { provide: DB, useValue: ports.db },
+        { provide: CLOCK, useValue: ports.clock },
+        { provide: SMS, useValue: ports.sms },
+        { provide: APP_GUARD, useClass: AccessGuard },
+      ],
+    };
+  }
+}
