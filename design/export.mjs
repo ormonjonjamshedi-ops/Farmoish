@@ -8,6 +8,9 @@ const out = new URL('./out/', import.meta.url), font = new URL('../node_modules/
 fs.rmSync(out, { recursive: true, force: true });
 for (const d of ['png', 'svg']) fs.mkdirSync(new URL(d + '/', out), { recursive: true });
 const fonts = fs.readFileSync(new URL('index.css', font), 'utf8').replace(/url\(\.\/files\/([^)]+)\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(new URL('files/' + f, font)).toString('base64')})`);
+// The font travels inside every SVG: without it a viewer that lacks Onest falls back to a serif face.
+const faces = fs.readFileSync(new URL('index.css', font), 'utf8').match(/@font-face \{[^}]+\}/g);
+const svgFonts = ['latin', 'cyrillic', 'cyrillic-ext'].map((k) => { const name = `onest-${k}-wght-normal.woff2`; return faces.find((c) => c.includes(`/${name}`)).replace("'Onest Variable'", 'Onest').replace(/url\([^)]+\)/, `url(data:font/woff2;base64,${fs.readFileSync(new URL('files/' + name, font)).toString('base64')})`); }).join('');
 let n = 0;
 const frames = groups.flatMap(([g, list]) => list.flatMap(([name, ac, draw]) => { n++; return [0, 1].map((m) => ({ g, name, ac, m, id: `${String(n).padStart(2, '0')}-${m ? 'telefon' : 'kompyuter'}`, html: draw(m) })); }));
 const page = (body, extra = '') => `<!doctype html><html lang="tg"><meta charset="utf-8"><title>Farmoish: дизайн</title><style>${fonts}${css}${extra}</style><svg width="0" height="0" style="position:absolute"><defs>${defs}</defs></svg>${body}</html>`;
@@ -40,7 +43,7 @@ function toSvg() {
   for (const e of root.querySelectorAll('.btn,.in,.tag,.card,.tr1>div,.s .h,.nv,.fl')) if (e.scrollWidth > e.clientWidth + 1) bad.push('tight: ' + e.textContent.trim().slice(0, 50));
   const body = walk(root); return { body, w: R.width, h: Math.ceil(R.height), side: root.scrollWidth > R.width && !root.querySelector('.side'), bad };
 }
-const wrap = (w, h, id, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${defs}</defs><g id="${id}">${body}</g></svg>`;
+const wrap = (w, h, id, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><style>${svgFonts}</style>${defs}</defs><g id="${id}">${body}</g></svg>`;
 const only = process.argv[2]?.split(','), browser = await chromium.launch({ channel: 'chrome' }), todo = frames.filter((f) => !only || only.includes(f.id));
 let problems = 0;
 await Promise.all([0, 1, 2, 3].map(async (k) => { const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
