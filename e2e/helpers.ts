@@ -24,3 +24,11 @@ export async function enterCode(page: Page, code: string) {
   await page.getByLabel('Коди SMS').fill(code);
   await button(page, 'Тасдиқ кардан').click();
 }
+
+/** From the first page of the registration to the open form. */
+export async function openForm(page: Page, category: 'Фирма' | 'Мағоза', phone: string, codeOf: (phone: string) => Promise<string>) {
+  await askCode(page, category, phone);
+  await expect(page.getByLabel('Коди SMS')).toBeVisible();
+  await enterCode(page, await codeOf(phone));
+  await expect(page.getByLabel(category === 'Фирма' ? 'Номи фирма' : 'Номи мағоза')).toBeVisible();
+}
