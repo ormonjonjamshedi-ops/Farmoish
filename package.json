@@ -20,7 +20,7 @@
     "db:start": "node src/tools/pg.mjs start",
     "db:stop": "node src/tools/pg.mjs stop",
     "dev": "npm run build:contracts && npm run db:start && node src/tools/dev.mjs",
-    "e2e": "playwright test"
+    "e2e": "npm run build:contracts && playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -12,7 +12,8 @@ export default defineConfig({
     { name: 'all', testMatch: '*.spec.ts', dependencies: ['first'] },
   ],
   webServer: [
-    { command: 'npm run build:contracts && node src/tools/e2e-api.mjs', port: 3101, timeout: 120_000, reuseExistingServer: false },
-    { command: 'npm run dev -w @farmoish/web -- -p 3100', url: 'http://localhost:3100', timeout: 180_000, reuseExistingServer: false, env: { API_URL: 'http://127.0.0.1:3101', MAP_TILES_URL: 'http://localhost:3100/test-tiles/{z}/{x}/{y}.png' } },
+    { command: 'node src/tools/e2e-api.mjs', port: 3101, timeout: 120_000, reuseExistingServer: false },
+    // The built site, as it runs for people; `next dev` builds each page while a test waits for it.
+    { command: 'npm run build -w @farmoish/web && npm run start -w @farmoish/web -- -p 3100', url: 'http://localhost:3100', timeout: 180_000, reuseExistingServer: false, env: { API_URL: 'http://127.0.0.1:3101', MAP_TILES_URL: 'http://localhost:3100/test-tiles/{z}/{x}/{y}.png' } },
   ],
 });

@@ -3,7 +3,8 @@ import { messages, type Lang, type MessageKey } from '../src/contracts/messages.
 
 export const EVIDENCE = 'changes/001-registration-approval/evidence';
 export const shot = (page: Page, ac: string, name = '') =>
-  page.screenshot({ path: `${EVIDENCE}/${ac}${name}.png`, fullPage: true });
+  // On a picture of the whole page the phone's bottom bar belongs at the end, not over the middle.
+  page.screenshot({ path: `${EVIDENCE}/${ac}${name}.png`, fullPage: true, style: '@media (max-width: 899px) { .nav { position: absolute !important } }' });
 
 export const text = (key: MessageKey, lang: Lang = 'tg'): string => messages[key][lang];
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });

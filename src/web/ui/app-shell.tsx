@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { useLang, useText } from '../i18n/context';
 import { callApi } from '../lib/api';
 import { Waves } from './art';
+import { useReady } from './hydration';
 import { Icon, type IconName } from './icons';
 import { LangSwitch } from './lang-switch';
 import { Logo } from './parts';
@@ -18,6 +19,7 @@ export function AppShell({ place, title, back, children }: Props) {
   const t = useText();
   const lang = useLang();
   const { busy, failure, send } = useSend();
+  const ready = useReady();
   const items: [Place, string, IconName, string][] = place === 'profile'
     ? [['profile', '/profile', 'user', t.profile]]
     : [['requests', '/admin/requests', 'list', t.requests], ['new-firm', '/admin/firms/new', 'plus', t.newFirm]];
@@ -40,7 +42,7 @@ export function AppShell({ place, title, back, children }: Props) {
           {items.map(([key, href, icon, text]) => (
             <Link key={key} href={href} aria-current={key === place ? 'page' : undefined}><span className="spot"><Icon name={icon} /></span>{text}</Link>
           ))}
-          <button type="button" onClick={signOut} disabled={busy}><span className="spot"><Icon name="out" /></span>{t.signOut}</button>
+          <button type="button" onClick={signOut} disabled={busy || !ready}><span className="spot"><Icon name="out" /></span>{t.signOut}</button>
         </nav>
         <main className="body">
           <div className="row between">

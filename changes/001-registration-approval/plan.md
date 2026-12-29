@@ -107,7 +107,7 @@ API tests are in `src/api/test/`, browser tests in `e2e/`. Browser tests run in 
 - [x] T21 — Firm and shop profile screens · AC: 001-AC48, 001-AC49 · files: src/web/app/profile/, e2e/profile.spec.ts
 - [x] T22 — Admin list and request screens · AC: 001-AC26, 001-AC27, 001-AC28, 001-AC29, 001-AC30 · files: src/web/app/admin/requests/, e2e/admin-list.spec.ts
 - [x] T23 — Admin actions: approve, reject, add a firm, send again · AC: 001-AC31, 001-AC32, 001-AC33, 001-AC34, 001-AC35, 001-AC36, 001-AC37, 001-AC38, 001-AC39, 001-AC40, 001-AC41, 001-AC62, 001-AC63, 001-AC64 · files: src/web/app/admin/requests/[id]/, src/web/app/admin/firms/new/, e2e/admin-actions.spec.ts
-- [ ] T24 — Must NOT sweep: no sideways scrolling on any screen at 390 and 1440 px, no password in logs or API answers, no admin sign-up or admin reset; one full walk from registration to profile for a firm and a shop · AC: 001-AC31, 001-AC45, 001-AC57, 001-AC58 · files: e2e/full-walk.spec.ts, e2e/widths.spec.ts, src/api/test/must-not.test.ts
+- [x] T24 — Must NOT sweep: no sideways scrolling on any screen at 390 and 1440 px, no password in logs or API answers, no admin sign-up or admin reset; one full walk from registration to profile for a firm and a shop · AC: 001-AC31, 001-AC45, 001-AC57, 001-AC58 · files: e2e/full-walk.spec.ts, e2e/widths.spec.ts, src/api/test/must-not.test.ts
 
 ## Coverage matrix
 "api test" = Vitest against the real API and a real PostgreSQL. "e2e" = Playwright in the browser, with a screenshot.
@@ -196,3 +196,4 @@ API tests are in `src/api/test/`, browser tests in `e2e/`. Browser tests run in 
 - 2026-12-29 — created.
 - 2026-12-29 — the owner wants to see 2 design variants and choose before the screens are built (T15).
 - 2026-12-29 — T15: the owner rejected both variants and a third (shop awning), gave a CRM picture as the reference and chose the blue look made from it («Ҳа, сайтро соз»). Boards of every screen: `design/`. Chosen with it: the number of requests on the three status cards; size, date and «Дубора фиристодан» in the lists.
+- 2026-12-29 — T19: Next.js passed on only the first 10 MB of a form; the limit is raised to 45 MB. T24: browser tests run against the built site instead of `next dev`.
