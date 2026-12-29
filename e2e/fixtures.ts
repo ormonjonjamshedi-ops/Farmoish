@@ -68,3 +68,12 @@ export async function smsTo(phone: string): Promise<string[]> {
 export async function lastCode(phone: string) {
   return (await smsTo(phone)).at(-1)!.match(/\d{6}/)![0];
 }
+
+/** Puts `seconds` between now and the codes already asked for, as if that time had passed. */
+export const ageCodes = (phone: string, seconds: number) => db.query(
+  `update phone_codes set created_at = created_at - make_interval(secs => $2), expires_at = expires_at - make_interval(secs => $2) where phone = $1`, [`+992${phone}`, seconds]);
+
+/** A number that has already asked for five codes today. */
+export const fiveCodesToday = (phone: string, purpose: 'register' | 'reset' | 'admin_login') => db.query(
+  `insert into phone_codes (phone, purpose, code_hmac, created_at, expires_at)
+   select $1, $2, repeat('0', 64), now() - make_interval(hours => n), now() - make_interval(hours => n) from generate_series(1, 5) n`, [`+992${phone}`, purpose]);
