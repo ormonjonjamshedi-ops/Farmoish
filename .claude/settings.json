@@ -1,0 +1,13 @@
+{
+  "enabledPlugins": {
+    "aw@agentic-workflow": true
+  },
+  "extraKnownMarketplaces": {
+    "agentic-workflow": {
+      "source": {
+        "source": "github",
+        "repo": "Amsurur/agentic-workflow"
+      }
+    }
+  }
+}
