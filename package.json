@@ -1,0 +1,30 @@
+{
+  "name": "farmoish",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "src/contracts",
+    "src/api",
+    "src/web"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build:contracts": "tsc -p src/contracts/tsconfig.build.json",
+    "build": "npm run build:contracts",
+    "typecheck": "npm run build:contracts && tsc -p src/contracts/tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "db:start": "node src/tools/pg.mjs start",
+    "db:stop": "node src/tools/pg.mjs stop"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0",
+    "typescript-eslint": "8.79",
+    "vitest": "^5.1.2"
+  }
+}

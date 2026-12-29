@@ -1,1 +1,7 @@
 .workflow/local/
+node_modules/
+dist/
+.next/
+.local/
+test-results/
+playwright-report/

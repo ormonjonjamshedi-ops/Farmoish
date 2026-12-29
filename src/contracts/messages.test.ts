@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { messages, formatMessage, type MessageKey } from './messages.js';
+
+const keys = Array.from({ length: 28 }, (_, i) => `P${String(i + 1).padStart(2, '0')}`) as MessageKey[];
+const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+
+describe('messages', () => {
+  it('[001-AC3] every message exists in tg and ru', () => {
+    expect(Object.keys(messages).sort()).toEqual(keys);
+    for (const key of keys) {
+      expect(messages[key].tg.trim(), key).not.toBe('');
+      expect(messages[key].ru.trim(), key).not.toBe('');
+      expect(placeholders(messages[key].ru), key).toEqual(placeholders(messages[key].tg));
+    }
+  });
+
+  it('[001-AC3] placeholders are filled in the chosen language', () => {
+    expect(formatMessage('P01', 'ru', { code: '123456' })).toContain('123456');
+    expect(formatMessage('P01', 'tg', { code: '123456' })).not.toContain('{');
+  });
+});
