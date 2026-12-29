@@ -82,7 +82,7 @@ Checks of 2026-12-29, run from the package.json scripts (workflow.config.json ha
 - [x] typecheck
 - [x] lint
 - [x] tests
-- [ ] review (gate 4): four lenses read the change. Fixed: parallel logins blocked the site (AC45), login did not keep the language (AC4), a second press after a refused SMS opened the code screen (AC13). A second reading found two more, also fixed: the language after a password reset (AC4), the countdown after a refused new code (AC12). Open: the eye against Must NOT
+- [x] review (gate 4): four lenses read the change. Fixed: parallel logins blocked the site (AC45), login did not keep the language (AC4), a second press after a refused SMS opened the code screen (AC13). A second reading found two more, also fixed: the language after a password reset (AC4), the countdown after a refused new code (AC12). No blocking finding is open: the owner allowed the eye as an exception to Must NOT (spec.md, Log)
 
 ## Not done
 - nothing
@@ -90,7 +90,6 @@ Checks of 2026-12-29, run from the package.json scripts (workflow.config.json ha
 ## Unsure about
 - [001-AC40] failed once in a full run; in another session an approve test failed once the same way (passed 3 of 3 alone). Cause not found. Dropped idle connections were tried as a cause: 1322 requests, no failure. A trace is now kept when a test fails.
 - [001-AC12] says 60 seconds per number; the code and the approved plan (D5) count per number and purpose, so registration and forgotten password can each send one SMS within a minute.
-- The eye in password fields was asked for by the owner on 2026-12-29 but is not in the spec, and Must NOT says a password may not be visible on any screen. The owner has to decide on the spec text.
 - The 40 MB shop form hung once in a full test run while a type check was rebuilding files beside it; it could not be repeated (48 direct uploads and every later run passed).
 - Browser location and safe cookies were tried on localhost only; HTTPS comes with the hosting.
 - The automatic tests use local map pictures; the real OpenStreetMap service was opened by hand once and worked.
