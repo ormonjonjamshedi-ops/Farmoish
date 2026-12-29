@@ -3,16 +3,17 @@ import fs from 'node:fs';
 import { chromium } from '@playwright/test';
 /* global document, getComputedStyle, XMLSerializer */
 import { css, defs } from './kit.mjs';
-import { groups } from './screens.mjs';
+import { groups, links } from './screens.mjs';
+import { missing, ru, toRu } from './ru.mjs';
 const out = new URL('./out/', import.meta.url), font = new URL('../node_modules/@fontsource-variable/onest/', import.meta.url);
 fs.rmSync(out, { recursive: true, force: true });
-for (const d of ['png', 'svg']) fs.mkdirSync(new URL(d + '/', out), { recursive: true });
+for (const d of ['png', 'svg', 'png-ru', 'svg-ru']) fs.mkdirSync(new URL(d + '/', out), { recursive: true });
 const fonts = fs.readFileSync(new URL('index.css', font), 'utf8').replace(/url\(\.\/files\/([^)]+)\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(new URL('files/' + f, font)).toString('base64')})`);
 // The font travels inside every SVG: without it a viewer that lacks Onest falls back to a serif face.
 const faces = fs.readFileSync(new URL('index.css', font), 'utf8').match(/@font-face \{[^}]+\}/g);
 const svgFonts = ['latin', 'cyrillic', 'cyrillic-ext'].map((k) => { const name = `onest-${k}-wght-normal.woff2`; return faces.find((c) => c.includes(`/${name}`)).replace("'Onest Variable'", 'Onest').replace(/url\([^)]+\)/, `url(data:font/woff2;base64,${fs.readFileSync(new URL('files/' + name, font)).toString('base64')})`); }).join('');
 let n = 0;
-const frames = groups.flatMap(([g, list]) => list.flatMap(([name, ac, draw]) => { n++; return [0, 1].map((m) => ({ g, name, ac, m, id: `${String(n).padStart(2, '0')}-${m ? 'telefon' : 'kompyuter'}`, html: draw(m) })); }));
+const frames = groups.flatMap(([g, list]) => list.flatMap(([name, ac, draw]) => { n++; return (g === groups[0][0] ? ['tg'] : ['tg', 'ru']).flatMap((l) => [0, 1].map((m) => ({ g, name, ac, m, l, id: `${String(n).padStart(2, '0')}-${m ? 'telefon' : 'kompyuter'}`, html: l === 'ru' ? toRu(draw(m)) : draw(m) }))); }));
 const page = (body, extra = '') => `<!doctype html><html lang="tg"><meta charset="utf-8"><title>Farmoish: дизайн</title><style>${fonts}${css}${extra}</style><svg width="0" height="0" style="position:absolute"><defs>${defs}</defs></svg>${body}</html>`;
 
 // Runs in the page: turns the drawn frame into plain SVG shapes and text lines.
@@ -41,6 +42,8 @@ function toSvg() {
     return el === root ? o : `<g${name}>${o}</g>`; };
   // Text that is wider than its own box.
   for (const e of root.querySelectorAll('.btn,.in,.tag,.card,.tr1>div,.s .h,.nv,.fl')) if (e.scrollWidth > e.clientWidth + 1) bad.push('tight: ' + e.textContent.trim().slice(0, 50));
+  // Anything that sticks out of the frame at the side.
+  for (const e of root.querySelectorAll('div,span,h1,h2')) { const q = e.getBoundingClientRect(); if (q.right > R.right + 1 || q.left < R.left - 1) bad.push('outside: ' + (e.className || e.textContent.slice(0, 30))); }
   const body = walk(root); return { body, w: R.width, h: Math.ceil(R.height), side: root.scrollWidth > R.width && !root.querySelector('.side'), bad };
 }
 const wrap = (w, h, id, body) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><style>${svgFonts}</style>${defs}</defs><g id="${id}">${body}</g></svg>`;
@@ -48,13 +51,25 @@ const only = process.argv[2]?.split(','), browser = await chromium.launch({ chan
 let problems = 0;
 await Promise.all([0, 1, 2, 3].map(async (k) => { const p = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   for (const f of todo.filter((_, i) => i % 4 === k)) { await p.setContent(page(`<div class="f ${f.m ? 'm' : ''}">${f.html}</div>`)); await p.evaluate(() => document.fonts.ready);
-    f.r = await p.evaluate(toSvg); if (f.r.bad.length) { problems++; console.log(f.id, f.name, f.r.bad); }
-    fs.writeFileSync(new URL(`svg/${f.id}.svg`, out), wrap(f.r.w, f.r.h, `${f.id} ${f.name}`, f.r.body)); await p.locator('.f').screenshot({ path: new URL(`png/${f.id}.png`, out).pathname.slice(1) }); } }));
+    f.r = await p.evaluate(toSvg); if (f.r.bad.length) { problems++; console.log(f.l, f.id, f.name, f.r.bad.slice(0, 4)); }
+    fs.writeFileSync(new URL(`svg${f.l === 'ru' ? '-ru' : ''}/${f.id}.svg`, out), wrap(f.r.w, f.r.h, `${f.id} ${f.name}`, f.r.body)); await p.locator('.f').screenshot({ path: new URL(`png${f.l === 'ru' ? '-ru' : ''}/${f.id}.png`, out).pathname.slice(1) }); } }));
 // One file with everything, a row of frames per group, for a single drag into Figma.
+for (const l of ['tg', 'ru']) {
 let y = 0, W = 0, all = '', u = 0;
-for (const [g] of groups) for (const m of [0, 1]) { const fs1 = todo.filter((f) => f.g === g && f.m === m); if (!fs1.length) continue; let x = 0, H = 0; y += 150; all += `<text x="0" y="${y - 70}" font-family="Onest" font-size="56" font-weight="700" fill="#15161d">${g}: ${m ? 'телефон' : 'компютер'}</text>`;
+for (const [g] of groups) for (const m of [0, 1]) { const fs1 = todo.filter((f) => f.g === g && f.m === m && f.l === l); if (!fs1.length) continue; let x = 0, H = 0; y += 150; all += `<text x="0" y="${y - 70}" font-family="Onest" font-size="56" font-weight="700" fill="#15161d">${g}: ${m ? 'телефон' : 'компютер'}</text>`;
   for (const f of fs1) { const pre = `u${u++}`; all += `<text x="${x}" y="${y - 14}" font-family="Onest" font-size="20" font-weight="500" fill="#626675">${f.id.slice(0, 2)}. ${f.name}</text><g id="${f.id} ${f.name}" transform="translate(${x} ${y})">${f.r.body.replace(/id="c(\d+)"/g, `id="${pre}c$1"`).replace(/#c(\d+)\)/g, `#${pre}c$1)`)}</g>`; x += f.r.w + 80; H = Math.max(H, f.r.h); } W = Math.max(W, x); y += H + 60; }
-fs.writeFileSync(new URL('farmoish-figma.svg', out), wrap(W, y, 'Farmoish', all));
+fs.writeFileSync(new URL(l === 'ru' ? 'farmoish-figma-ru.svg' : 'farmoish-figma.svg', out), wrap(W, y, 'Farmoish', all));
+}
 const cell = (f) => `<figure><figcaption>${f.id.slice(0, 2)}. ${f.name} <i>${f.ac}</i></figcaption><img loading="lazy" src="png/${f.id}.png" alt="${f.name}" width="${f.m ? 260 : 720}"></figure>`;
-fs.writeFileSync(new URL('index.html', out), page(groups.map(([g, l]) => `<h1>${g}</h1>${l.map(([name]) => `<div class="pair">${todo.filter((f) => f.g === g && f.name === name).map(cell).join('')}</div>`).join('')}`).join(''), 'body{padding:32px;background:#eef1f8;font-family:"Onest Variable"}h1{margin:40px 0 16px}.pair{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap;margin-bottom:36px}figcaption{margin-bottom:8px;font-weight:600}figcaption i{font-style:normal;font-weight:400;color:#626675}img{display:block;height:auto;border-radius:12px;max-width:100%}'));
+fs.writeFileSync(new URL('index.html', out), page(groups.map(([g, l]) => `<h1>${g}</h1>${l.map(([name]) => `<div class="pair">${todo.filter((f) => f.g === g && f.name === name && f.l === 'tg').map(cell).join('')}</div>`).join('')}`).join(''), 'body{padding:32px;background:#eef1f8;font-family:"Onest Variable"}h1{margin:40px 0 16px}.pair{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap;margin-bottom:36px}figcaption{margin-bottom:8px;font-weight:600}figcaption i{font-style:normal;font-weight:400;color:#626675}img{display:block;height:auto;border-radius:12px;max-width:100%}'));
+// A clickable sample of the site: every button leads to its next screen, nothing is sent anywhere.
+const data = {}; for (const f of frames) (data[f.name] ??= {})[f.l + f.m] = f.html;
+fs.writeFileSync(new URL('sinamoy.html', out), page('<div id="z"><div class="f"></div></div>', `body{margin:0;overflow-x:hidden}#z{transform-origin:0 0}[data-go],.btn:not(.off),.lnk,.pick,.nv,.lang span{cursor:pointer}`).replace('</html>', () => `<script>
+const D=${JSON.stringify(data).replace(/</g, '\\u003c')},L=${JSON.stringify(links)},T=${JSON.stringify(Object.fromEntries(Object.entries(ru).map(([a, b]) => [b, a])))};let l='tg';const f=document.querySelector('.f'),z=document.getElementById('z');
+function show(){const n=decodeURIComponent(location.hash.slice(1))||'Саҳифаи аввал',m=innerWidth<800?1:0,d=D[n]||D['Саҳифаи аввал'];f.className='f'+(m?' m':'');f.innerHTML=d[l+m]||d['tg'+m];f.querySelectorAll('.lang').forEach(x=>[...x.children].forEach((c,i)=>c.className=(i===1)===(l==='ru')?'on':''));const w=document.documentElement.clientWidth/(m?390:1440);z.style.transform='scale('+w+')';z.style.width=(m?390:1440)+'px';document.body.style.height=f.offsetHeight*w+'px'}
+onhashchange=()=>{show();scrollTo(0,0)};onresize=show;
+f.onclick=(e)=>{const g=e.target.closest('.lang span');if(g){l=g.textContent==='Русский'?'ru':'tg';show();return}
+const t=e.target.closest('.btn:not(.off),.lnk,.pick,.nv,.drop,[data-go]');if(!t)return;const s=(t.querySelector('.nm')||t).textContent.trim(),k=l==='ru'?T[s]||s:s,n=decodeURIComponent(location.hash.slice(1))||'Саҳифаи аввал';const to=t.dataset.go||(L[n]||{})[k]||L['*'][k];if(to)location.hash=encodeURIComponent(to)};show();
+</script></html>`));
+if (missing.size) { problems++; console.log('no Russian text:', [...missing]); }
 await browser.close(); console.log(`${todo.length} frames, ${problems} with problems`);
