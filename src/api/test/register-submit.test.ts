@@ -107,6 +107,12 @@ describe('registration forms', () => {
     expect(await t.storedFiles()).toEqual([]);
   });
 
+  it('[001-AC20] [001-AC21] a document and a photo of exactly 10 MB are taken', async () => {
+    const form = shopForm({ skip: ['photo'], extra: [['documents', pdf(10 * 1024 * 1024), 'full.pdf']] });
+    form.append('photo', blob(jpeg(10 * 1024 * 1024)), 'full.jpg');
+    expect((await sendShop(await ticket(), form)).status).toBe(201);
+  });
+
   it('[001-AC23] a failed save leaves no request and no files', async () => {
     const cookie = await ticket();
     t.disk.failOnPut = 2;

@@ -129,6 +129,17 @@ for (const role of ['firm', 'shop'] as const) {
   });
 }
 
+test('[001-AC4] a language chosen on the login screen is kept with the account', async ({ page }) => {
+  const { phone, id } = await givenAccount({ password: OWN, lang: 'tg' });
+  await page.goto('/login');
+  await button(page, 'Русский').click();
+  await page.getByLabel('Номер телефона').fill(phone);
+  await page.getByLabel('Пароль', { exact: true }).fill(OWN);
+  await button(page, 'Войти').click();
+  await expect(page).toHaveURL(profile);
+  expect((await db.query('select lang from accounts where id = $1', [id])).rows).toEqual([{ lang: 'ru' }]);
+});
+
 test('[001-AC45] the login screen sends a signed-in person on', async ({ page, context }) => {
   await givenSignedIn(context);
   await page.goto('/login');

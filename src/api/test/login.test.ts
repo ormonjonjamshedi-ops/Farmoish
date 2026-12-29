@@ -95,6 +95,26 @@ describe('firm and shop login', () => {
     expect((await login()).body).toEqual({ code: 'P24' });
   });
 
+  it('[001-AC45] many people logging in at the same moment all get in', async () => {
+    await account();
+    const strangers = Array.from({ length: 30 }, (_, i) => login('wrong-password', `9111111${10 + i}`));
+    const [own, ...others] = await Promise.all([login(), ...strangers]);
+    expect(own!.body).toEqual({ step: 'done' });
+    expect(others.map((res) => res.body)).toEqual(others.map(() => ({ code: 'P23' })));
+  });
+
+  it('[001-AC4] the language of the login page is the one the next SMS uses', async () => {
+    await account({ lang: 'tg' });
+    const langNow = async () => (await t.db.select().from(accounts))[0]!.lang;
+    const enter = (lang?: string, password = 'own-password') => t.request('POST', '/api/auth/login', { body: { phone: PHONE, password, lang } });
+    await enter('ru', 'wrong-password');
+    expect(await langNow()).toBe('tg');
+    await enter('ru');
+    expect(await langNow()).toBe('ru');
+    await enter();
+    expect(await langNow()).toBe('ru');
+  });
+
   it('[001-AC52] session ends 30 days after login', async () => {
     await account();
     const cookie = cookieOf(await login(), 'sid')!;

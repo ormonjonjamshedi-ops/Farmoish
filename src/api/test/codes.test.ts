@@ -97,7 +97,9 @@ describe('SMS codes', () => {
     const res = await ask();
     expect(res.status).toBe(502);
     expect(res.body).toEqual({ code: 'P06' });
-    expect((await ask()).body.retryAfterSec).toBeGreaterThan(0);
+    // Pressed again at once: still no SMS went out, so the site must not open the code screen.
+    const again = await ask();
+    expect([again.status, again.body]).toEqual([502, { code: 'P06' }]);
     t.sms.refuse = false;
     for (let i = 0; i < 5; i++) {
       t.clock.advance(61_000);
