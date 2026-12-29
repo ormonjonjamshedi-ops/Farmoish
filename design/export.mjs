@@ -1,6 +1,7 @@
 // node design/export.mjs — draws every frame in Chrome and writes design/out: index.html, png/ and svg/ (editable in Figma).
 import fs from 'node:fs';
 import { chromium } from '@playwright/test';
+/* global document, getComputedStyle, XMLSerializer */
 import { css, defs } from './kit.mjs';
 import { groups } from './screens.mjs';
 const out = new URL('./out/', import.meta.url), font = new URL('../node_modules/@fontsource-variable/onest/', import.meta.url);
@@ -48,7 +49,7 @@ await Promise.all([0, 1, 2, 3].map(async (k) => { const p = await browser.newPag
     fs.writeFileSync(new URL(`svg/${f.id}.svg`, out), wrap(f.r.w, f.r.h, `${f.id} ${f.name}`, f.r.body)); await p.locator('.f').screenshot({ path: new URL(`png/${f.id}.png`, out).pathname.slice(1) }); } }));
 // One file with everything, a row of frames per group, for a single drag into Figma.
 let y = 0, W = 0, all = '', u = 0;
-for (const [g, list] of groups) for (const m of [0, 1]) { const fs1 = todo.filter((f) => f.g === g && f.m === m); if (!fs1.length) continue; let x = 0, H = 0; y += 150; all += `<text x="0" y="${y - 70}" font-family="Onest" font-size="56" font-weight="700" fill="#15161d">${g}: ${m ? 'телефон' : 'компютер'}</text>`;
+for (const [g] of groups) for (const m of [0, 1]) { const fs1 = todo.filter((f) => f.g === g && f.m === m); if (!fs1.length) continue; let x = 0, H = 0; y += 150; all += `<text x="0" y="${y - 70}" font-family="Onest" font-size="56" font-weight="700" fill="#15161d">${g}: ${m ? 'телефон' : 'компютер'}</text>`;
   for (const f of fs1) { const pre = `u${u++}`; all += `<text x="${x}" y="${y - 14}" font-family="Onest" font-size="20" font-weight="500" fill="#626675">${f.id.slice(0, 2)}. ${f.name}</text><g id="${f.id} ${f.name}" transform="translate(${x} ${y})">${f.r.body.replace(/id="c(\d+)"/g, `id="${pre}c$1"`).replace(/#c(\d+)\)/g, `#${pre}c$1)`)}</g>`; x += f.r.w + 80; H = Math.max(H, f.r.h); } W = Math.max(W, x); y += H + 60; }
 fs.writeFileSync(new URL('farmoish-figma.svg', out), wrap(W, y, 'Farmoish', all));
 const cell = (f) => `<figure><figcaption>${f.id.slice(0, 2)}. ${f.name} <i>${f.ac}</i></figcaption><img loading="lazy" src="png/${f.id}.png" alt="${f.name}" width="${f.m ? 260 : 720}"></figure>`;
