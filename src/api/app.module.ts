@@ -1,6 +1,10 @@
 import { Module, type DynamicModule, type Type } from '@nestjs/common';
 import { APP_GUARD, DiscoveryModule } from '@nestjs/core';
 import { AccessGuard } from './access/access.guard.js';
+import { LoginAttempts } from './auth/attempts.js';
+import { AuthController } from './auth/auth.controller.js';
+import { Sessions } from './auth/sessions.js';
+import { MeController } from './me/me.controller.js';
 import { CodesController } from './codes/codes.controller.js';
 import { CodesService } from './codes/codes.service.js';
 import { RegisterController } from './register/register.controller.js';
@@ -21,7 +25,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DiscoveryModule],
-      controllers: [CodesController, RegisterController, ...controllers],
+      controllers: [CodesController, RegisterController, AuthController, MeController, ...controllers],
       providers: [
         { provide: CONFIG, useValue: ports.config },
         { provide: DB, useValue: ports.db },
@@ -31,6 +35,8 @@ export class AppModule {
         { provide: APP_GUARD, useClass: AccessGuard },
         CodesService,
         Tickets,
+        Sessions,
+        LoginAttempts,
         RegisterService,
       ],
     };
