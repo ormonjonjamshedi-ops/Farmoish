@@ -1,4 +1,7 @@
 import { randomBytes } from 'node:crypto';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { INestApplication, Type } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { createApp } from '../app.js';
@@ -7,6 +10,7 @@ import { connect, migrateDatabase, ensureDatabase, type Db } from '../db/databas
 import { accounts, sessions } from '../db/schema.js';
 import type { Clock } from '../ports/clock.js';
 import type { SmsSender } from '../ports/sms.js';
+import { diskStore } from '../files/store.js';
 import { hashToken } from '../access/token.js';
 export { listRoutes } from './routes.js';
 
@@ -41,8 +45,19 @@ export async function startApp(options: { controllers?: Type[] } = {}) {
   const clock = new FakeClock();
   const sms = new FakeSms();
   const logs: string[] = [];
+  const filesDir = await mkdtemp(join(tmpdir(), 'farmoish-'));
+  const store = diskStore(filesDir);
+  /** Set to n to make the n-th next file save fail. */
+  const disk = { failOnPut: 0 };
+  const files = {
+    ...store,
+    async put(content: Buffer) {
+      if (disk.failOnPut && --disk.failOnPut === 0) throw new Error('disk full');
+      return store.put(content);
+    },
+  };
   const config = loadConfig({ NODE_ENV: 'test', DATABASE_URL: url, PUBLIC_URL: publicUrl });
-  const app: INestApplication = await createApp({ config, database, clock, sms, log: (line) => logs.push(line), controllers: options.controllers });
+  const app: INestApplication = await createApp({ config, database, clock, sms, files, log: (line) => logs.push(line), controllers: options.controllers });
   await app.listen(0, '127.0.0.1');
   const base = await app.getUrl();
   const db: Db = database.db;
@@ -84,16 +99,20 @@ export async function startApp(options: { controllers?: Type[] } = {}) {
   }
 
   return {
-    app, db, clock, sms, logs, publicUrl, request, signIn,
+    app, db, clock, sms, logs, publicUrl, request, signIn, disk,
+    storedFiles: () => readdir(filesDir),
     async reset() {
       await db.execute(sql`truncate accounts, files, phone_codes, login_attempts, tickets, sessions cascade`);
       sms.sent = [];
       sms.refuse = false;
+      disk.failOnPut = 0;
+      for (const name of await readdir(filesDir)) await rm(join(filesDir, name), { force: true });
       logs.length = 0;
     },
     async close() {
       await app.close();
       await database.close();
+      await rm(filesDir, { recursive: true, force: true });
     },
   };
 }
