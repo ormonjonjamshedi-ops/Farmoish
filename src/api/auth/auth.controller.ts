@@ -1,12 +1,14 @@
 import { acceptablePassword } from '@farmoish/contracts';
-import { Body, Controller, Inject, Post, Res } from '@nestjs/common';
+import { Body, Controller, Inject, Post, Req, Res } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { AllowTemporaryPassword, Public, Session, SignedIn, type CurrentSession } from '../access/decorators.js';
+import { CodesService } from '../codes/codes.service.js';
 import type { Db } from '../db/database.js';
 import { accounts } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import { field, phoneFrom } from '../input.js';
+import { Tickets } from '../register/tickets.js';
 import { DB } from '../tokens.js';
 import { LoginAttempts } from './attempts.js';
 import { hashPassword, passwordMatches } from './passwords.js';
@@ -18,6 +20,8 @@ export class AuthController {
     @Inject(DB) private readonly db: Db,
     @Inject(LoginAttempts) private readonly attempts: LoginAttempts,
     @Inject(Sessions) private readonly sessions: Sessions,
+    @Inject(CodesService) private readonly codes: CodesService,
+    @Inject(Tickets) private readonly tickets: Tickets,
   ) {}
 
   @Post('login')
@@ -30,8 +34,39 @@ export class AuthController {
       const usable = found?.status === 'approved' ? found : undefined;
       return (await passwordMatches(usable?.passwordHash, password)) ? usable! : null;
     });
+    if (account.role === 'admin') {
+      // The password alone opens nothing: a code goes to the admin's phone (AC24).
+      await this.codes.request(phone, 'admin_login', account.lang ?? 'tg');
+      await this.tickets.issue('login', phone, response);
+      return { step: 'code' };
+    }
     await this.sessions.open(account.id, account.role, response);
     return { step: account.passwordIsTemporary ? 'set-password' : 'done' };
+  }
+
+  @Post('login/code')
+  @Public()
+  async loginCode(@Body() body: unknown, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    const admin = await this.waitingAdmin(request);
+    await this.codes.check(admin.phone, 'admin_login', field(body, 'code'));
+    await this.tickets.spend('login', request.headers.cookie, response);
+    await this.sessions.open(admin.id, 'admin', response);
+    return {};
+  }
+
+  @Post('login/code/resend')
+  @Public()
+  async resendCode(@Req() request: Request) {
+    const admin = await this.waitingAdmin(request);
+    return this.codes.request(admin.phone, 'admin_login', admin.lang ?? 'tg');
+  }
+
+  /** The admin who has given the right password and not yet the code. */
+  private async waitingAdmin(request: Request) {
+    const phone = await this.tickets.phone('login', request.headers.cookie);
+    const [account] = phone ? await this.db.select().from(accounts).where(eq(accounts.phone, phone)) : [];
+    if (account?.role !== 'admin') throw new ApiError(400, 'P03');
+    return account;
   }
 
   @Post('password')
