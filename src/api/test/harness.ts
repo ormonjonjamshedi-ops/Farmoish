@@ -99,3 +99,6 @@ export async function startApp(options: { controllers?: Type[] } = {}) {
 }
 
 export type TestApp = Awaited<ReturnType<typeof startApp>>;
+
+/** Value of one cookie out of a reply, as `name=value` for the next request. */
+export const cookieOf = (reply: Reply, name: string) => reply.cookies.find((c) => c.startsWith(`${name}=`));
