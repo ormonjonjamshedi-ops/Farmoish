@@ -2,6 +2,7 @@ import { Body, Controller, Get, Inject, Param, Post, Query } from '@nestjs/commo
 import { Admin } from '../access/decorators.js';
 import { Decisions } from './decisions.js';
 import { AdminQueries } from './queries.js';
+import { Resend } from './resend.js';
 
 @Controller('admin')
 @Admin()
@@ -9,6 +10,7 @@ export class AdminController {
   constructor(
     @Inject(AdminQueries) private readonly queries: AdminQueries,
     @Inject(Decisions) private readonly decisions: Decisions,
+    @Inject(Resend) private readonly again: Resend,
   ) {}
 
   @Get('accounts')
@@ -29,6 +31,11 @@ export class AdminController {
   @Post('accounts/:id/reject')
   reject(@Param('id') id: string, @Body() body: unknown) {
     return this.decisions.reject(id, body);
+  }
+
+  @Post('accounts/:id/resend')
+  resend(@Param('id') id: string) {
+    return this.again.run(id);
   }
 
   @Post('firms')

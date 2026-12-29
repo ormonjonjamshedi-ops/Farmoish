@@ -4,6 +4,7 @@ import { AccessGuard } from './access/access.guard.js';
 import { AdminController } from './admin/admin.controller.js';
 import { Decisions } from './admin/decisions.js';
 import { AdminQueries } from './admin/queries.js';
+import { Resend } from './admin/resend.js';
 import { DecisionSms } from './admin/sms.js';
 import { LoginAttempts } from './auth/attempts.js';
 import { AuthController } from './auth/auth.controller.js';
@@ -44,6 +45,7 @@ export class AppModule {
         AdminQueries,
         Decisions,
         DecisionSms,
+        Resend,
         RegisterService,
       ],
     };
