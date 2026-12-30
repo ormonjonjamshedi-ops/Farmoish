@@ -61,11 +61,12 @@ test('[009-AC5] mark above the menu on a computer', async ({ page, context }) =>
   await givenSignedIn(context, { role: 'admin' });
   await page.setViewportSize(COMPUTER);
   await page.goto('/admin/requests');
-  const mark = page.locator('.nav .mark');
-  await expect(mark).toBeVisible();
+  // While the page arrives, its hidden copy stands beside the loading frame.
+  const mark = page.locator('.nav .mark:visible');
+  await expect(mark).toHaveCount(1);
   expect(await mark.locator('path').evaluateAll((paths) => paths.map((path) => path.getAttribute('d')))).toEqual(MARK);
   await expect(page.locator('.logo:visible')).toHaveCount(0);
-  const menu = await page.locator('.nav a').first().boundingBox();
+  const menu = await page.locator('.nav a:visible').first().boundingBox();
   expect((await mark.boundingBox())!.y).toBeLessThan(menu!.y);
   await shot(page, '009-AC5');
 });
