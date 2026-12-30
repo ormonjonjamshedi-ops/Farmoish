@@ -37,7 +37,7 @@ export class AccessGuard implements CanActivate {
     if (!row || row.session.revokedAt || row.session.endsAt <= this.clock.now() || row.account.status !== 'approved') {
       throw new ApiError(401, 'P26', { reason: 'ended' });
     }
-    if (access === 'admin' && row.account.role !== 'admin') throw new ApiError(403, 'P26');
+    if ((access === 'admin' || access === 'firm') && row.account.role !== access) throw new ApiError(403, 'P26');
     if (row.account.passwordIsTemporary && !this.reflector.getAllAndOverride<boolean>(ALLOW_TEMPORARY, targets)) {
       throw new ApiError(403, 'P26');
     }

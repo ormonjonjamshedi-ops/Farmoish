@@ -1,4 +1,5 @@
-import { boolean, doublePrecision, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { boolean, check, date, doublePrecision, index, integer, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
 const id = () => uuid('id').primaryKey().defaultRandom();
@@ -32,12 +33,39 @@ export const accounts = pgTable('accounts', {
 export const files = pgTable('files', {
   id: id(),
   accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
-  kind: text('kind').$type<'document' | 'photo'>().notNull(),
+  kind: text('kind').$type<'document' | 'photo' | 'product' | 'logo'>().notNull(),
   mime: text('mime').notNull(),
   bytes: integer('bytes').notNull(),
   storedName: text('stored_name').notNull(),
   originalName: text('original_name').notNull(),
-});
+  /** The small copy of a product photo or a logo (ADR-0006). */
+  smallName: text('small_name'),
+}, (table) => [uniqueIndex('files_one_logo').on(table.accountId).where(sql`${table.kind} = 'logo'`)]);
+
+export const products = pgTable('products', {
+  id: id(),
+  firmId: uuid('firm_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  /** Made by the form when it opens: the same form twice is one product (002-AC37). */
+  formKey: uuid('form_key').notNull(),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  code: text('code'),
+  photoId: uuid('photo_id').notNull().references(() => files.id),
+  boxPrice: integer('box_price'),
+  piecesPerBox: integer('pieces_per_box'),
+  piecePrice: integer('piece_price'),
+  discountPrice: integer('discount_price'),
+  discountUntil: date('discount_until', { mode: 'string' }),
+  hidden: boolean('hidden').notNull().default(false),
+  createdAt: time('created_at').notNull(),
+}, (table) => [
+  unique('products_code').on(table.firmId, table.code),
+  unique('products_form').on(table.firmId, table.formKey),
+  index('products_list').on(table.firmId, table.createdAt),
+  check('products_a_price', sql`${table.boxPrice} is not null or ${table.piecePrice} is not null`),
+  check('products_pieces', sql`(${table.boxPrice} is null) = (${table.piecesPerBox} is null)`),
+  check('products_discount', sql`(${table.discountPrice} is null) = (${table.discountUntil} is null) and (${table.discountPrice} is null or (${table.boxPrice} is not null and ${table.discountPrice} < ${table.boxPrice}))`),
+]);
 
 export const phoneCodes = pgTable('phone_codes', {
   id: id(),
