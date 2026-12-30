@@ -1,11 +1,11 @@
 ---
-status: review
+status: done
 change: "001"
 ---
 
 # 001 — Evidence
 
-Checks of 2026-12-29, run from the package.json scripts (workflow.config.json has no commands): lint and typecheck clean, 94 server tests passed; after the review fixes 97 browser tests passed, 0 failed. Before them two full runs gave 94 of 95 and 95 of 95.
+Checks of 2026-12-30, run from the package.json scripts (workflow.config.json has no commands): lint and typecheck clean, 95 server tests passed; browser tests, on a clean copy of the committed code, 99 of 99 in one normal run (4 at a time) and in five runs under double load (8 at a time).
 
 ## Evidence
 <!-- Status cell starts with ✅ (proven), ⚠️ (done, not verified) or ❌ (not done). -->
@@ -42,7 +42,7 @@ Checks of 2026-12-29, run from the package.json scripts (workflow.config.json ha
 | 001-AC29 | ✅ | test `[001-AC29] shop request with all its data`; 1 server, 1 browser tests; evidence/001-AC29-computer.png, evidence/001-AC29.png |
 | 001-AC30 | ✅ | test `[001-AC30] firm request with the choice of size`; 2 server, 1 browser tests; evidence/001-AC30-computer.png, evidence/001-AC30.png |
 | 001-AC31 | ✅ | test `[001-AC31] shop approved and password sent, which the admin never sees`; 3 server, 3 browser tests; evidence/001-AC31.png |
-| 001-AC32 | ✅ | test `[001-AC32] firm approved with its size`; 1 server, 1 browser tests; evidence/001-AC32-form.png, evidence/001-AC32.png |
+| 001-AC32 | ✅ | test `[001-AC32] firm approved with its size`, `[001-AC32] a size chosen before the page is ready is not lost`; 1 server, 2 browser tests; evidence/001-AC32-form.png, evidence/001-AC32.png |
 | 001-AC33 | ✅ | test `[001-AC33] no size, no action, for a request and for a new firm`; 1 server, 1 browser tests; evidence/001-AC33.png |
 | 001-AC34 | ✅ | test `[001-AC34] rejected with a reason and SMS`; 1 server, 1 browser tests; evidence/001-AC34-form.png, evidence/001-AC34.png |
 | 001-AC35 | ✅ | test `[001-AC35] an empty reason gets P18 and changes nothing; the rejection can be taken back`; 1 server, 1 browser tests; evidence/001-AC35.png |
@@ -50,7 +50,7 @@ Checks of 2026-12-29, run from the package.json scripts (workflow.config.json ha
 | 001-AC37 | ✅ | test `[001-AC37] admin adds a firm`; 2 server, 1 browser tests; evidence/001-AC37-form.png, evidence/001-AC37.png |
 | 001-AC38 | ✅ | test `[001-AC38] a taken number gets P20`; 1 server, 1 browser tests; evidence/001-AC38.png |
 | 001-AC39 | ✅ | test `[001-AC39] a refused SMS keeps the status and P21 is shown`; 2 server, 1 browser tests; evidence/001-AC39-computer.png, evidence/001-AC39.png |
-| 001-AC40 | ⚠️ | test `[001-AC40] a new password works and the old one does not` is unstable: failed in 1 of 4 full runs on 2026-12-29 (stayed on /login), passed 40 of 40 alone and in the last three full runs; cause unknown. The server test passes; evidence/001-AC40.png |
+| 001-AC40 | ✅ | tests `[001-AC40] a new password works and the old one does not`, `[001-AC40] [001-AC45] a login on a connection unused for some seconds is answered`; passed in all six full runs of 2026-12-30, five of them under double load; evidence/001-AC40.png |
 | 001-AC41 | ✅ | test `[001-AC41] the same reason is sent again`; 1 server, 1 browser tests; evidence/001-AC41.png |
 | 001-AC42 | ✅ | test `[001-AC42] the own password comes before every other page`; 1 server, 1 browser tests; evidence/001-AC42.png |
 | 001-AC43 | ✅ | test `[001-AC43] own password opens the profile and the SMS password is dead`; 1 server, 2 browser tests; evidence/001-AC43-eye.png, evidence/001-AC43.png |
@@ -88,8 +88,10 @@ Checks of 2026-12-29, run from the package.json scripts (workflow.config.json ha
 - nothing
 
 ## Unsure about
-- [001-AC40] failed once in a full run; in another session an approve test failed once the same way (passed 3 of 3 alone). Cause not found. Dropped idle connections were tried as a cause: 1322 requests, no failure. A trace is now kept when a test fails.
+- [001-AC40] failed once on 2026-12-29 (stayed on /login) and no trace was kept. On 2026-12-30 a login in another test failed with a trace: the site's proxy got a 500 because the API had closed a kept connection after its default 5 seconds. This was a real fault of the site, reproduced by a test and fixed (75 seconds). It is the likely cause of the first failure too, but that is not proven.
+- Under double load some pages came after 6 s while the tests waited 5 s; the wait is now 15 s (no AC sets a time).
+- Found on the way and fixed: a size chosen before the page's scripts were ready was lost [001-AC32]; tests pressed the map before it was loaded.
 - [001-AC12] says 60 seconds per number; the code and the approved plan (D5) count per number and purpose, so registration and forgotten password can each send one SMS within a minute.
-- The 40 MB shop form hung once in a full test run while a type check was rebuilding files beside it; it could not be repeated (48 direct uploads and every later run passed).
+- The 40 MB shop form failed in some runs because the test pressed the map before it was loaded; that probably explains the one hang on 2026-12-29 too, but no trace of it exists.
 - Browser location and safe cookies were tried on localhost only; HTTPS comes with the hosting.
 - The automatic tests use local map pictures; the real OpenStreetMap service was opened by hand once and worked.

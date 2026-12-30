@@ -51,7 +51,7 @@
 | 001-AC37 | ✅ | санҷиш: сервер 2, браузер 1; [сурат](https://github.com/ormonjonjamshedi-ops/Farmoish/blob/work/2026-12-29-001-registration-approval/changes/001-registration-approval/evidence/001-AC37-form.png), [сурат](https://github.com/ormonjonjamshedi-ops/Farmoish/blob/work/2026-12-29-001-registration-approval/changes/001-registration-approval/evidence/001-AC37.png) |
 | 001-AC38 | ✅ | санҷиш: сервер 1, браузер 1; [сурат](https://github.com/ormonjonjamshedi-ops/Farmoish/blob/work/2026-12-29-001-registration-approval/changes/001-registration-approval/evidence/001-AC38.png) |
 | 001-AC39 | ✅ | санҷиш: сервер 2, браузер 1; [сурат](https://github.com/ormonjonjamshedi-ops/Farmoish/blob/work/2026-12-29-001-registration-approval/changes/001-registration-approval/evidence/001-AC39-computer.png), [сурат](https://github.com/ormonjonjamshedi-ops/Farmoish/blob/work/2026-12-29-001-registration-approval/changes/001-registration-approval/evidence/001-AC39.png) |
-| 001-AC40 | ⚠️ | санҷиши браузер ноустувор, поён нигаред; [сурат](https://github.com/ormonjonjamshedi-ops/Farmoish/blob/work/2026-12-29-001-registration-approval/changes/001-registration-approval/evidence/001-AC40.png) |
+| 001-AC40 | ✅ | санҷиши браузер ва сервер; [сурат](https://github.com/ormonjonjamshedi-ops/Farmoish/blob/work/2026-12-29-001-registration-approval/changes/001-registration-approval/evidence/001-AC40.png) |
 | 001-AC41 | ✅ | санҷиш: сервер 1, браузер 1; [сурат](https://github.com/ormonjonjamshedi-ops/Farmoish/blob/work/2026-12-29-001-registration-approval/changes/001-registration-approval/evidence/001-AC41.png) |
 | 001-AC42 | ✅ | санҷиш: сервер 1, браузер 1; [сурат](https://github.com/ormonjonjamshedi-ops/Farmoish/blob/work/2026-12-29-001-registration-approval/changes/001-registration-approval/evidence/001-AC42.png) |
 | 001-AC43 | ✅ | санҷиш: сервер 1, браузер 2; [сурат](https://github.com/ormonjonjamshedi-ops/Farmoish/blob/work/2026-12-29-001-registration-approval/changes/001-registration-approval/evidence/001-AC43-eye.png), [сурат](https://github.com/ormonjonjamshedi-ops/Farmoish/blob/work/2026-12-29-001-registration-approval/changes/001-registration-approval/evidence/001-AC43.png) |
@@ -93,12 +93,14 @@
 - Баъди «SMS нарафт» пахши дуюм саҳифаи кодро мекушод, гарчанде SMS нарафта буд.
 - Забон ҳангоми иваз кардани парол ҳам сабт намешуд.
 - Агар коди нав нарафта бошад, тугма сонияҳоро нишон намедод.
+- Андозаи фирма («Хурд» ё «Калон»), ки пеш аз пурра бор шудани саҳифа интихоб шуда буд, гум мешуд.
+- Сервер пайвасти бекорро баъди 5 сония мебаст, ва гоҳе даромад бо пароли дуруст «Хато шуд» медод.
 
 ## Иҷро нашуд
 - Чизе аз вазифаҳои нақша намондааст.
 
 ## Хатарҳо ва чизҳои номаълум
-- Санҷиши браузерии [001-AC40] як бор афтид, сабабаш ёфт нашуд.
+- Санҷиши браузерии [001-AC40] 2026-12-29 як бор афтид. Сабаби эҳтимолӣ ёфт ва ислоҳ шуд (пайвасти баъди 5 сония басташуда), вале барои ҳамон як афтидан исбот нест, чунки сабти он нигоҳ дошта нашуда буд.
 - [001-AC12]: 60 сония барои ҳар мақсад алоҳида ҳисоб мешавад (бақайдгирӣ, иваз кардани парол).
 - SMS-и воқеӣ ҳанӯз пайваст нест. Пеш аз кушодани сайт HTTPS ва маҳдудияти хароҷоти SMS лозим аст.
 
