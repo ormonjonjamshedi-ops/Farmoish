@@ -32,6 +32,7 @@ test('[009-AC1] logo above every page without a menu', async ({ page, context })
   await page.getByRole('button', { name: 'Русский' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await seesLogo(page);
+  await context.clearCookies(); // back to Tajik
   await askCode(page, 'Мағоза', newPhone());
   await expect(page.locator('.code')).toBeVisible();
   await seesLogo(page);

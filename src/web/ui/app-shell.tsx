@@ -8,7 +8,7 @@ import { Waves } from './art';
 import { useReady } from './hydration';
 import { Icon, type IconName } from './icons';
 import { LangSwitch } from './lang-switch';
-import { Logo } from './parts';
+import { Logo, Mark } from './parts';
 import { Failure, useSend } from './send';
 
 type Place = 'requests' | 'new-firm' | 'profile';
@@ -38,7 +38,7 @@ export function AppShell({ place, title, back, children }: Props) {
       <header className="app-top"><Logo /><LangSwitch lang={lang} /></header>
       <div className="board">
         <nav className="nav">
-          <span className="mark"><Icon name="shop" size={24} /></span>
+          <Mark />
           {items.map(([key, href, icon, text]) => (
             <Link key={key} href={href} aria-current={key === place ? 'page' : undefined}><span className="spot"><Icon name={icon} /></span>{text}</Link>
           ))}

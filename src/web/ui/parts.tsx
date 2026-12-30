@@ -6,7 +6,14 @@ import { useLang, useText } from '../i18n/context';
 import { useEarlyText, useReady } from './hydration';
 import { Icon, type IconName } from './icons';
 
-export const Logo = () => <div className="logo"><span className="mark"><Icon name="shop" size={20} /></span><span>Farmoish</span></div>;
+/** The mark of the site: a delivery note with an F. The drawing files are in design/logo/final. */
+export const Mark = () => (
+  <svg className="mark" viewBox="10 2 44 58" aria-hidden="true">
+    <path d="M20 2H44A10 10 0 0 1 54 12V60L46.67 54L39.33 60L32 54L24.67 60L17.33 54L10 60V12A10 10 0 0 1 20 2Z" fill="currentColor" />
+    <path d="M19.5 16A3.5 3.5 0 0 1 23 12.5H42A3.5 3.5 0 0 1 42 19.5H26.5V25.5H37A3.5 3.5 0 0 1 37 32.5H26.5V44A3.5 3.5 0 0 1 19.5 44Z" fill="#fff" />
+  </svg>
+);
+export const Logo = () => <div className="logo"><Mark /><span>Farmoish</span></div>;
 
 export const Message = ({ code }: { code: MessageKey }) => <>{formatMessage(code, useLang())}</>;
 
