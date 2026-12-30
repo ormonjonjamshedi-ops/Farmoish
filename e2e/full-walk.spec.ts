@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { givenAccount, lastCode, newPhone, smsTo } from './fixtures.js';
-import { button, enterCode, fakeTiles, login, openForm, sees, setPassword, shot } from './helpers.js';
+import { button, enterCode, fakeTiles, login, openForm, pressMap, sees, setPassword, shot } from './helpers.js';
 
 const ADMIN = 'Пароли-админ-1';
 const OWN = 'Пароли-ман-1';
@@ -19,7 +19,7 @@ for (const category of ['Фирма', 'Мағоза'] as const) {
     if (shop) {
       await page.getByLabel('Патент ё ҳуҷҷати андоз').setInputFiles('e2e/files/shop.jpg');
       await page.getByLabel('Сурати мағоза').setInputFiles('e2e/files/shop.jpg');
-      await page.locator('.map-box').click();
+      await pressMap(page);
       await page.getByLabel('Суроға').fill('Душанбе, кӯчаи Айнӣ 12');
     }
     await button(page, 'Фиристодани дархост').click();

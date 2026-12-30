@@ -129,6 +129,30 @@ for (const role of ['firm', 'shop'] as const) {
   });
 }
 
+test('[001-AC45] pressing the button the moment it works sends what was typed before', async ({ page }) => {
+  const { phone } = await givenAccount({ password: OWN });
+  // Typed before the scripts run; pressed in the same instant the button becomes active.
+  await page.addInitScript(([number, password]) => {
+    let typed = false;
+    new MutationObserver(() => {
+      const button = document.querySelector<HTMLButtonElement>('form button[type=submit]');
+      const inputs = document.querySelectorAll<HTMLInputElement>('form input');
+      if (!typed && button && inputs.length === 2) {
+        typed = true;
+        inputs[0]!.value = number!;
+        inputs[1]!.value = password!;
+      } else if (typed && button && !button.disabled && !document.body.dataset.pressed) {
+        document.body.dataset.pressed = 'yes';
+        button.click();
+      }
+    }).observe(document, { subtree: true, childList: true, attributes: true });
+  }, [phone, OWN]);
+  const sent = page.waitForRequest('**/api/auth/login');
+  await page.goto('/login');
+  expect((await sent).postDataJSON()).toMatchObject({ phone: `+992${phone}`, password: OWN });
+  await expect(page).toHaveURL(profile);
+});
+
 test('[001-AC4] a language chosen on the login screen is kept with the account', async ({ page }) => {
   const { phone, id } = await givenAccount({ password: OWN, lang: 'tg' });
   await page.goto('/login');

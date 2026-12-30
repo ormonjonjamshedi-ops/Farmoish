@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { db, lastCode, newPhone } from './fixtures.js';
-import { button, fakeTiles, marker, openForm, sees, shot, text } from './helpers.js';
+import { button, fakeTiles, marker, openForm, pressMap, sees, shot, text } from './helpers.js';
 
 const PHOTO = 'e2e/files/shop.jpg';
 const documents = (page: Page) => page.getByLabel('Патент ё ҳуҷҷати андоз');
@@ -25,7 +25,7 @@ test('[001-AC17] shop request is pending with all its data', async ({ page }) =>
   await documents(page).setInputFiles(PHOTO);
   await documents(page).setInputFiles(pdf('андоз.pdf'));
   await photo(page).setInputFiles(PHOTO);
-  await page.locator('.map-box').click();
+  await pressMap(page);
   await expect(marker(page)).toBeVisible();
   await shot(page, '001-AC17', '-form');
   await send(page);
@@ -76,7 +76,7 @@ test('[001-AC20] a file that only pretends to be a PDF is refused by the server 
   await fillTexts(page);
   await documents(page).setInputFiles({ name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a pdf') });
   await photo(page).setInputFiles(PHOTO);
-  await page.locator('.map-box').click();
+  await pressMap(page);
   await send(page);
   await expect(page.getByRole('alert').filter({ hasText: text('P11') })).toBeVisible();
   await expect(page.getByLabel('Номи мағоза')).toHaveValue('Мағозаи «Баракат»');
@@ -107,7 +107,7 @@ test('[001-AC22] location refused shows Dushanbe', async ({ page }) => {
   await openForm(page, 'Мағоза', newPhone(), lastCode);
   await expect.poll(() => tiles.some((url) => url.includes(tileOf(38.5598, 68.787, 12)))).toBe(true);
   await expect(marker(page)).toHaveCount(0);
-  await page.locator('.map-box').click();
+  await pressMap(page);
   await expect(marker(page)).toBeVisible();
   await shot(page, '001-AC22');
 });
@@ -161,7 +161,7 @@ test('[001-AC23] a fault keeps the texts, the files, the photo and the point', a
   await fillTexts(page);
   await documents(page).setInputFiles(pdf('a.pdf'));
   await photo(page).setInputFiles(PHOTO);
-  await page.locator('.map-box').click();
+  await pressMap(page);
   await page.route('**/api/register/shop', (route) => route.abort());
   await send(page);
   await sees(page, 'P13');
@@ -187,7 +187,7 @@ test('[001-AC17] a form of 40 MB goes through the site', async ({ page }, info) 
   const paths = await Promise.all([1, 2, 3].map((n) => full(`${n}.jpg`, jpeg)));
   await documents(page).setInputFiles(paths);
   await photo(page).setInputFiles(await full('photo.jpg', jpeg));
-  await page.locator('.map-box').click();
+  await pressMap(page);
   await send(page);
   await expect(page.getByText(text('P09'))).toBeVisible({ timeout: 20_000 });
   const [row] = await saved(phone);

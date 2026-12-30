@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { db, givenAccount, givenFile, lastCode, newPhone } from './fixtures.js';
-import { button, openForm, sees, shot, text } from './helpers.js';
+import { button, holdScripts, openForm, sees, shot, text } from './helpers.js';
 
 const requests = async (phone: string) => (await db.query('select id, role, status, name, lang from accounts where phone = $1', [`+992${phone}`])).rows;
 
@@ -81,9 +81,7 @@ test('[001-AC8] a form whose confirmation is too old asks for the number again',
 });
 
 test('[001-AC8] a number typed before the page is ready is not lost', async ({ page }) => {
-  let ready = () => {};
-  const wait = new Promise<void>((resolve) => { ready = resolve; });
-  await page.route('**/_next/static/**/*.js', async (route) => { await wait; await route.continue(); });
+  const ready = await holdScripts(page);
   await page.goto('/register/firm', { waitUntil: 'commit' });
   const phone = newPhone();
   await page.getByLabel('Рақами телефон').fill(phone);

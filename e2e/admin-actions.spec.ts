@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { db, givenAccount, givenFile, givenSignedIn, newPhone, refusedPhone, signIn, smsTo, type Given } from './fixtures.js';
-import { button, fakeTiles, login, sees, shot, text } from './helpers.js';
+import { button, fakeTiles, holdScripts, login, sees, shot, text } from './helpers.js';
 
 let counter = 0;
 const pending = (change: Partial<Given> = {}) => givenAccount({ status: 'pending', name: `Дархости ${process.pid}-${(counter += 1)}`, smsState: 'none', ...change });
@@ -42,6 +42,17 @@ test('[001-AC32] firm approved with its size', async ({ page }) => {
   expect(await saved(firm.id)).toMatchObject({ status: 'approved', size: 'large' });
   expect(await smsTo(firm.phone)).toEqual([expect.stringMatching(P15)]);
   await shot(page, '001-AC32');
+});
+
+test('[001-AC32] a size chosen before the page is ready is not lost', async ({ page }) => {
+  const firm = await pending({ role: 'firm' });
+  const ready = await holdScripts(page);
+  await page.goto(`/admin/requests/${firm.id}`, { waitUntil: 'commit' });
+  await page.getByText('Калон', { exact: true }).click();
+  ready();
+  await button(page, 'Иҷозат додан').click();
+  await expect(row(page, firm.name)).toContainText('Калон');
+  expect(await saved(firm.id)).toMatchObject({ status: 'approved', size: 'large' });
 });
 
 test('[001-AC33] no size, no action, for a request and for a new firm', async ({ page }) => {
@@ -211,7 +222,10 @@ test('[001-AC40] a new password works and the old one does not', async ({ page, 
   const there = await (await browser.newContext({ locale: 'tg' })).newPage();
   await login(there, shop.phone, 'Az7kQ2mNpR');
   await sees(there, 'P23');
+  const answer = there.waitForResponse('**/api/auth/login');
   await login(there, shop.phone, passwordIn(sms!));
+  // Told apart from a page that opens late, should this ever fail again.
+  expect(await (await answer).json()).toEqual({ step: 'set-password' });
   await expect(there).toHaveURL('/password');
   await there.context().close();
 });

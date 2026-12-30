@@ -41,7 +41,17 @@ export async function fakeTiles(page: Page) {
   await page.route('**/test-tiles/**', (route) => { asked.push(route.request().url()); return route.fulfill({ contentType: 'image/png', body: png }); });
   return asked;
 }
+/** Presses the middle of the map, once there is a map: it is loaded after the rest of the page. */
+export const pressMap = (page: Page) => page.locator('.map-box.leaflet-container').click();
 export const marker = (page: Page) => page.locator('.leaflet-marker-icon');
+
+/** Holds back the page's scripts, as on a slow phone, until the returned function is called. */
+export async function holdScripts(page: Page) {
+  let ready = () => {};
+  const wait = new Promise<void>((resolve) => { ready = resolve; });
+  await page.route('**/_next/static/**/*.js', async (route) => { await wait; await route.continue(); });
+  return () => ready();
+}
 
 export async function login(page: Page, phone: string, password: string) {
   await page.goto('/login');
