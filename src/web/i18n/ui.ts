@@ -20,7 +20,7 @@ const tg = {
   rejectSend: 'Рад кардан ва фиристодани SMS', cancel: 'Бекор кардан', firmSize: 'Андозаи фирма', sentDate: 'Санаи фиристодан', statusApproved: 'Иҷозат дода шуд', statusRejected: 'Рад шуд',
   addFirm: 'Илова кардани фирма', addFirmSend: 'Илова кардан ва фиристодани SMS',
   catalogue: 'Каталог', addProduct: 'Илова кардани мол', newProduct: 'Моли нав', productName: 'Номи мол', description: 'Тавсиф (ихтиёрӣ)', codeOptional: 'Коди мол (ихтиёрӣ)',
-  boxPrice: 'Нархи коробка, сомонӣ', piecesPerBox: 'Дар коробка чанд штук?', piecePrice: 'Нархи штук, сомонӣ', save: 'Нигоҳ доштан', productPhoto: 'Сурати мол', openProduct: 'Кушодани он мол', search: 'Ҷустуҷӯ', searchHint: 'Номи мол ё код',
+  boxPrice: 'Нархи коробка, сомонӣ', piecesPerBox: 'Дар коробка чанд штук?', piecePrice: 'Нархи штук, сомонӣ', save: 'Нигоҳ доштан', productPhoto: 'Сурати мол', openProduct: 'Кушодани он мол', hide: 'Пинҳон кардан', showAgain: 'Боз нишон додан', deleteIt: 'Нест кардан', deleteYes: 'Ҳа, нест кардан', product: 'Мол', search: 'Ҷустуҷӯ', searchHint: 'Номи мол ё код',
   productCode: 'Коди мол', boxUnit: 'Коробка', pieceUnit: 'Штук', somoni: 'сомонӣ', inBox: '{n} штук', hiddenMark: 'Пинҳон',
 };
 
@@ -43,7 +43,7 @@ const ru: typeof tg = {
   rejectSend: 'Отклонить и отправить SMS', cancel: 'Отмена', firmSize: 'Размер фирмы', sentDate: 'Дата отправки', statusApproved: 'Одобрена', statusRejected: 'Отклонена',
   addFirm: 'Добавить фирму', addFirmSend: 'Добавить и отправить SMS',
   catalogue: 'Каталог', addProduct: 'Добавить товар', newProduct: 'Новый товар', productName: 'Название товара', description: 'Описание (необязательно)', codeOptional: 'Код товара (необязательно)',
-  boxPrice: 'Цена за коробку, сомони', piecesPerBox: 'Сколько штук в коробке?', piecePrice: 'Цена за штуку, сомони', save: 'Сохранить', productPhoto: 'Фото товара', openProduct: 'Открыть этот товар', search: 'Найти', searchHint: 'Название или код товара',
+  boxPrice: 'Цена за коробку, сомони', piecesPerBox: 'Сколько штук в коробке?', piecePrice: 'Цена за штуку, сомони', save: 'Сохранить', productPhoto: 'Фото товара', openProduct: 'Открыть этот товар', hide: 'Скрыть', showAgain: 'Показать снова', deleteIt: 'Удалить', deleteYes: 'Да, удалить', product: 'Товар', search: 'Найти', searchHint: 'Название или код товара',
   productCode: 'Код товара', boxUnit: 'Коробка', pieceUnit: 'Штука', somoni: 'сомони', inBox: '{n} шт.', hiddenMark: 'Скрыт',
 };
 
