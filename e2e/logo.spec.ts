@@ -86,3 +86,16 @@ test('[009-AC2] first page on a phone shows the logo once above the buttons', as
   await expect(page.getByRole('heading', { level: 1 }).locator('.logo')).toBeVisible();
   await shot(page, '009-AC2');
 });
+
+test('[009-AC7] phones get the icon and the name', async ({ page, request }) => {
+  await page.goto('/');
+  const served = async (href: string) => (await (await request.get(href)).body()).toString('base64');
+  const picture = final('app-icon.png').toString('base64');
+  // iPhone.
+  expect(await served((await page.locator('link[rel="apple-touch-icon"]').getAttribute('href'))!)).toBe(picture);
+  // Android.
+  const manifest = await (await request.get((await page.locator('link[rel="manifest"]').getAttribute('href'))!)).json();
+  expect(manifest).toMatchObject({ name: 'Farmoish', short_name: 'Farmoish', start_url: '/', display: 'browser' });
+  expect(manifest.icons).toEqual([expect.objectContaining({ sizes: '512x512', type: 'image/png', purpose: 'any maskable' })]);
+  expect(await served(manifest.icons[0].src)).toBe(picture);
+});
