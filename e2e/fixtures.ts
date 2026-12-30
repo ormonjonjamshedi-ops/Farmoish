@@ -77,3 +77,20 @@ export const ageCodes = (phone: string, seconds: number) => db.query(
 export const fiveCodesToday = (phone: string, purpose: 'register' | 'reset' | 'admin_login') => db.query(
   `insert into phone_codes (phone, purpose, code_hmac, created_at, expires_at)
    select $1, $2, repeat('0', 64), now() - make_interval(hours => n), now() - make_interval(hours => n) from generate_series(1, 5) n`, [`+992${phone}`, purpose]);
+
+export interface GivenProduct { name: string; code: string | null; description: string; boxPrice: number | null; piecesPerBox: number | null; piecePrice: number | null; discountPrice: number | null; discountUntil: string | null; hidden: boolean; minutesAgo: number }
+
+/** A product with its photo, put straight into the database. Prices are dirams. */
+export async function givenProduct(firmId: string, change: Partial<GivenProduct> = {}) {
+  const p = { name: 'Равған 5 л', code: null, description: '', boxPrice: null, piecesPerBox: null, piecePrice: 1250, discountPrice: null, discountUntil: null, hidden: false, minutesAgo: 0, ...change };
+  const stored = randomUUID();
+  await mkdir('.local/e2e-files', { recursive: true });
+  await copyFile('e2e/files/shop.jpg', `.local/e2e-files/${stored}`);
+  const file = await db.query<{ id: string }>(
+    `insert into files (account_id, kind, mime, bytes, stored_name, small_name, original_name) values ($1,'product','image/webp',10,$2,$2,'photo.webp') returning id`, [firmId, stored]);
+  const { rows } = await db.query<{ id: string }>(
+    `insert into products (firm_id, form_key, name, description, code, photo_id, box_price, pieces_per_box, piece_price, discount_price, discount_until, hidden, created_at)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, now() - make_interval(mins => $13)) returning id`,
+    [firmId, randomUUID(), p.name, p.description, p.code, file.rows[0]!.id, p.boxPrice, p.piecesPerBox, p.piecePrice, p.discountPrice, p.discountUntil, p.hidden, p.minutesAgo]);
+  return { ...p, id: rows[0]!.id, photoId: file.rows[0]!.id };
+}
