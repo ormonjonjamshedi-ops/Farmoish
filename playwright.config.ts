@@ -4,7 +4,9 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   workers: 4,
-  timeout: 30_000,
+  // Generous, so a busy computer is not taken for a fault: under double load a page came after 6 s. No AC sets a time.
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
   // The installed Chrome, with an empty temporary profile: nothing extra to download.
   use: { channel: 'chrome', locale: 'tg', trace: 'retain-on-failure', serviceWorkers: 'block', actionTimeout: 15_000, baseURL: 'http://localhost:3100', viewport: { width: 390, height: 844 } },
   projects: [
