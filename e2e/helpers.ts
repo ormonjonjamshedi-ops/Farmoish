@@ -1,0 +1,68 @@
+import { expect, type Page } from '@playwright/test';
+import { messages, type Lang, type MessageKey } from '../src/contracts/messages.js';
+
+// Screenshots of a run; a change under work may point this at its own evidence folder.
+export const EVIDENCE = 'test-results/evidence';
+export const shot = (page: Page, ac: string, name = '') =>
+  // On a picture of the whole page the phone's bottom bar belongs at the end, not over the middle.
+  page.screenshot({ path: `${EVIDENCE}/${ac}${name}.png`, fullPage: true, style: '@media (max-width: 899px) { .nav { position: absolute !important } }' });
+
+export const text = (key: MessageKey, lang: Lang = 'tg'): string => messages[key][lang];
+export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+export const sees = (page: Page, key: MessageKey) => expect(page.getByText(text(key), { exact: true }).first()).toBeVisible();
+
+/** From now on the API fails for this browser, until `repairApi`. */
+export const breakApi = (page: Page) => page.context().addCookies([{ name: 'e2e_fail', value: '1', url: 'http://localhost:3100' }]);
+export const repairApi = (page: Page) => page.context().clearCookies({ name: 'e2e_fail' });
+
+export async function askCode(page: Page, category: 'Фирма' | 'Мағоза', phone: string) {
+  await page.goto('/register');
+  await page.getByRole('link', { name: category }).click();
+  await page.getByLabel('Рақами телефон').fill(phone);
+  await button(page, 'Фиристодани код').click();
+}
+
+export async function enterCode(page: Page, code: string) {
+  await page.getByLabel('Коди SMS').fill(code);
+  await button(page, 'Тасдиқ кардан').click();
+}
+
+/** From the first page of the registration to the open form. */
+export async function openForm(page: Page, category: 'Фирма' | 'Мағоза', phone: string, codeOf: (phone: string) => Promise<string>) {
+  await askCode(page, category, phone);
+  await expect(page.getByLabel('Коди SMS')).toBeVisible();
+  await enterCode(page, await codeOf(phone));
+  await expect(page.getByLabel(category === 'Фирма' ? 'Номи фирма' : 'Номи мағоза')).toBeVisible();
+}
+
+/** Map pictures come from the test itself, never from the internet. Returns the addresses asked for. */
+export async function fakeTiles(page: Page) {
+  const asked: string[] = [];
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkmPn/PwAFLgKXOrwz5AAAAABJRU5ErkJggg==', 'base64');
+  await page.route('**/test-tiles/**', (route) => { asked.push(route.request().url()); return route.fulfill({ contentType: 'image/png', body: png }); });
+  return asked;
+}
+/** Presses the middle of the map, once there is a map: it is loaded after the rest of the page. */
+export const pressMap = (page: Page) => page.locator('.map-box.leaflet-container').click();
+export const marker = (page: Page) => page.locator('.leaflet-marker-icon');
+
+/** Holds back the page's scripts, as on a slow phone, until the returned function is called. */
+export async function holdScripts(page: Page) {
+  let ready = () => {};
+  const wait = new Promise<void>((resolve) => { ready = resolve; });
+  await page.route('**/_next/static/**/*.js', async (route) => { await wait; await route.continue(); });
+  return () => ready();
+}
+
+export async function login(page: Page, phone: string, password: string) {
+  await page.goto('/login');
+  await page.getByLabel('Рақами телефон').fill(phone);
+  await page.getByLabel('Парол', { exact: true }).fill(password);
+  await button(page, 'Даромадан').click();
+}
+
+export async function setPassword(page: Page, password: string, repeat = password) {
+  await page.getByLabel('Пароли нав').fill(password);
+  await page.getByLabel('Паролро боз нависед').fill(repeat);
+  await button(page, 'Нигоҳ доштан ва даромадан').click();
+}

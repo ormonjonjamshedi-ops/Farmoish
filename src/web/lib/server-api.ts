@@ -1,0 +1,42 @@
+import 'server-only';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import type { ApiFailure } from './api';
+
+const API_URL = process.env.API_URL ?? 'http://127.0.0.1:3001';
+
+export interface FileView { id: string; mime: string; name: string }
+export interface Me {
+  role: 'firm' | 'shop' | 'admin'; name: string; phone: string; mustSetPassword: boolean;
+  address?: string; lat?: number; lng?: number; documents?: FileView[]; photo?: FileView | null;
+}
+
+/** Asks the API as the person who opened the page. */
+export const askApi = async (path: string) =>
+  fetch(`${API_URL}/api${path}`, { headers: { cookie: (await headers()).get('cookie') ?? '' }, cache: 'no-store' });
+
+/** Where a refused person belongs: an ended session signs in again (AC52, AC53), anyone else has no access (AC56, AC57). */
+export const refusedTo = (status: number, refusal: Partial<ApiFailure>) =>
+  status === 401 && refusal.reason === 'ended' ? '/login' : status === 401 || status === 403 ? '/no-access' : null;
+
+/** The data of a page. A refusal opens the page it belongs to, a failure opens error.tsx. */
+export async function readApi<T>(path: string): Promise<T> {
+  const response = await askApi(path);
+  if (response.ok) return (await response.json()) as T;
+  const to = refusedTo(response.status, (await response.json().catch(() => ({}))) as Partial<ApiFailure>);
+  if (to) redirect(to);
+  throw new Error(`API answered ${response.status}`);
+}
+
+/** The signed-in person, who has already chosen an own password (AC42). */
+export async function currentAccount(): Promise<Me> {
+  const me = await readApi<Me>('/me');
+  if (me.mustSetPassword) redirect('/password');
+  return me;
+}
+
+export async function requireAdmin() {
+  if ((await currentAccount()).role !== 'admin') redirect('/no-access');
+}
+
+export const homeOf = (me: Me) => (me.role === 'admin' ? '/admin/requests' : '/profile');

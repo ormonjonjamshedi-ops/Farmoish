@@ -1,0 +1,11 @@
+.workflow/local/
+node_modules/
+dist/
+.next/
+.local/
+test-results/
+playwright-report/
+next-env.d.ts
+*.tsbuildinfo
+src/web/AGENTS.md
+design/out/

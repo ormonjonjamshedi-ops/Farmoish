@@ -1,0 +1,45 @@
+import type { Lang } from '@farmoish/contracts';
+
+// Labels of the site. The messages of the spec's table live in @farmoish/contracts.
+const tg = {
+  appName: 'Farmoish', intro: 'Молро аз фирма бе занг фармоиш диҳед.', welcome: 'Хуш омадед',
+  signIn: 'Даромадан', signOut: 'Баромадан', register: 'Бақайдгирӣ', forgot: 'Паролро фаромӯш кардам', retry: 'Аз нав', back: 'Бозгашт',
+  phone: 'Рақами телефон', password: 'Парол', wait: 'Лаҳзае интизор шавед…', sending: 'Фиристода мешавад…',
+  stepCategory: 'Категория', stepData: 'Маълумот', whoAreYou: 'Шумо кистед?', whoHint: 'Баъд рақамро бо SMS тасдиқ мекунед.',
+  firm: 'Фирма', shop: 'Мағоза', firmHint: 'Ман мол мефурӯшам', shopHint: 'Ман барои мағоза мол мехарам',
+  phoneHint: 'Ба ин рақам коди 6-рақама мефиристем.', sendCode: 'Фиристодани код', code: 'Коди SMS', codeSent: 'Код ба рақами {phone} рафт. 5 дақиқа кор мекунад.',
+  adminCodeHint: 'Барои даромади админ код лозим аст.', confirm: 'Тасдиқ кардан', newCode: 'Коди нав', newCodeIn: 'Коди нав: баъди {n} сония', otherPhone: 'Рақами дигар',
+  firmData: 'Маълумоти фирма', shopData: 'Маълумоти мағоза', firmName: 'Номи фирма', shopName: 'Номи мағоза', sendRequest: 'Фиристодани дархост',
+  documents: 'Патент ё ҳуҷҷати андоз', chooseFile: 'Интихоби файл', photo: 'Сурати мағоза', choosePhoto: 'Интихоби сурат', otherPhoto: 'Сурати дигар', remove: 'Гирифтан',
+  where: 'Мағоза дар куҷост?', whereHint: 'Ба ҷои мағоза дар харита пахш кунед. Нуқтаро кашидан ҳам мумкин аст.', address: 'Суроға', map: 'Харита',
+  ownPassword: 'Пароли худро гузоред', ownPasswordHint: 'Пароли SMS дигар кор намекунад. На кам аз 8 аломат.', newPassword: 'Пароли нав', newPasswordHint: 'Дар дастгоҳҳои дигар аз ҳисоб мебароед.',
+  repeatPassword: 'Паролро боз нависед', showPassword: 'Паролро нишон додан', hidePassword: 'Паролро пинҳон кардан', savePassword: 'Нигоҳ доштан ва даромадан', forgotHint: 'Рақамеро нависед, ки бо он медароед.',
+  profile: 'Профил', requests: 'Дархостҳо', newFirm: 'Фирмаи нав', name: 'Ном', number: 'Рақам', docs: 'Ҳуҷҷатҳо', place: 'Ҷойгиршавӣ',
+  pending: 'Интизори иҷозат', approved: 'Иҷозатдор', rejected: 'Радшуда', category: 'Категория', sentAt: 'Фиристода шуд', date: 'Сана', size: 'Андоза', reason: 'Сабаб',
+  small: 'Хурд', large: 'Калон', resend: 'Дубора фиристодан', answer: 'Ҷавоб ба дархост', approve: 'Иҷозат додан', reject: 'Рад кардан', rejectReason: 'Сабаби рад',
+  rejectSend: 'Рад кардан ва фиристодани SMS', cancel: 'Бекор кардан', firmSize: 'Андозаи фирма', sentDate: 'Санаи фиристодан', statusApproved: 'Иҷозат дода шуд', statusRejected: 'Рад шуд',
+  addFirm: 'Илова кардани фирма', addFirmSend: 'Илова кардан ва фиристодани SMS',
+};
+
+const ru: typeof tg = {
+  appName: 'Farmoish', intro: 'Заказывайте товар у фирм без звонков.', welcome: 'Добро пожаловать',
+  signIn: 'Войти', signOut: 'Выйти', register: 'Регистрация', forgot: 'Забыли пароль?', retry: 'Повторить', back: 'Назад',
+  phone: 'Номер телефона', password: 'Пароль', wait: 'Подождите…', sending: 'Отправляется…',
+  stepCategory: 'Категория', stepData: 'Данные', whoAreYou: 'Кто вы?', whoHint: 'Затем подтвердите номер по SMS.',
+  firm: 'Фирма', shop: 'Магазин', firmHint: 'Я продаю товар', shopHint: 'Я покупаю товар для магазина',
+  phoneHint: 'На этот номер придёт код из 6 цифр.', sendCode: 'Отправить код', code: 'Код из SMS', codeSent: 'Код отправлен на {phone}. Он действует 5 минут.',
+  adminCodeHint: 'Для входа администратора нужен код.', confirm: 'Подтвердить', newCode: 'Новый код', newCodeIn: 'Новый код через {n} сек.', otherPhone: 'Другой номер',
+  firmData: 'Данные фирмы', shopData: 'Данные магазина', firmName: 'Название фирмы', shopName: 'Название магазина', sendRequest: 'Отправить заявку',
+  documents: 'Патент или налоговый документ', chooseFile: 'Выбрать файл', photo: 'Фото магазина', choosePhoto: 'Выбрать фото', otherPhoto: 'Другое фото', remove: 'Убрать',
+  where: 'Где находится магазин?', whereHint: 'Нажмите на карте на место магазина. Точку можно перетащить.', address: 'Адрес', map: 'Карта',
+  ownPassword: 'Задайте свой пароль', ownPasswordHint: 'Пароль из SMS больше не будет действовать. Не меньше 8 символов.', newPassword: 'Новый пароль', newPasswordHint: 'На других устройствах вы выйдете из аккаунта.',
+  repeatPassword: 'Повторите пароль', showPassword: 'Показать пароль', hidePassword: 'Скрыть пароль', savePassword: 'Сохранить и войти', forgotHint: 'Введите номер, с которым вы входите.',
+  profile: 'Профиль', requests: 'Заявки', newFirm: 'Новая фирма', name: 'Название', number: 'Номер', docs: 'Документы', place: 'Место на карте',
+  pending: 'Ожидают', approved: 'Одобрены', rejected: 'Отклонены', category: 'Категория', sentAt: 'Отправлена', date: 'Дата', size: 'Размер', reason: 'Причина',
+  small: 'Малая', large: 'Крупная', resend: 'Отправить снова', answer: 'Ответ на заявку', approve: 'Одобрить', reject: 'Отклонить', rejectReason: 'Причина отказа',
+  rejectSend: 'Отклонить и отправить SMS', cancel: 'Отмена', firmSize: 'Размер фирмы', sentDate: 'Дата отправки', statusApproved: 'Одобрена', statusRejected: 'Отклонена',
+  addFirm: 'Добавить фирму', addFirmSend: 'Добавить и отправить SMS',
+};
+
+export const ui: Record<Lang, typeof tg> = { tg, ru };
+export type UiText = typeof tg;
