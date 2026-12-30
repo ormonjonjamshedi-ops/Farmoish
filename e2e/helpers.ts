@@ -1,7 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 import { messages, type Lang, type MessageKey } from '../src/contracts/messages.js';
 
-export const EVIDENCE = 'changes/001-registration-approval/evidence';
+// Screenshots of a run; a change under work may point this at its own evidence folder.
+export const EVIDENCE = 'test-results/evidence';
 export const shot = (page: Page, ac: string, name = '') =>
   // On a picture of the whole page the phone's bottom bar belongs at the end, not over the middle.
   page.screenshot({ path: `${EVIDENCE}/${ac}${name}.png`, fullPage: true, style: '@media (max-width: 899px) { .nav { position: absolute !important } }' });

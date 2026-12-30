@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 size: L
 branch: work/2026-12-29-001-registration-approval
 created: 2026-12-29
