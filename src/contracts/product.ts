@@ -18,9 +18,12 @@ export type ProductCheck = { ok: true; value: ProductValue } | { ok: false; erro
 
 export interface ProductView extends ProductValue { id: string; photoId: string; hidden: boolean; createdAt: string }
 
+// The database cannot keep this sign.
+const NUL = String.fromCharCode(0);
+
 /** A code as it is kept and compared: one line, no spaces at the ends. */
-export const cleanCode = (code: string) => code.replace(/[\r\n\u0000]/g, '').trim();
-const cleanText = (text: string) => text.replace(/\r\n?/g, '\n').replace(/\u0000/g, '').trim();
+export const cleanCode = (code: string) => code.replaceAll(NUL, '').replace(/[\r\n]/g, '').trim();
+const cleanText = (text: string) => text.replaceAll(NUL, '').replace(/\r\n?/g, '\n').trim();
 // Signs, as the database counts them.
 const length = (text: string) => [...text].length;
 
