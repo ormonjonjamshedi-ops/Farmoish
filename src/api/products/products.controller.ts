@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Post, Put, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Firm, Session, type CurrentSession } from '../access/decorators.js';
 import { readPicture } from '../files/upload.js';
@@ -28,5 +28,10 @@ export class ProductsController {
   @Post()
   async add(@Session() session: CurrentSession, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
     return this.products.add(session.accountId, await readPicture(request, response, 'photo'));
+  }
+
+  @Put(':id')
+  async change(@Session() session: CurrentSession, @Param('id') id: string, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    return this.products.change(session.accountId, id, await readPicture(request, response, 'photo'));
   }
 }

@@ -1,4 +1,4 @@
-import { checkProduct, cleanCode, dushanbeDay, PRODUCT_FIELDS, type ProductForm, type ProductValue } from '@farmoish/contracts';
+import { checkProduct, cleanCode, dushanbeDay, parsePrice, PRODUCT_FIELDS, type ProductForm, type ProductValue } from '@farmoish/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import { UUID } from '../admin/queries.js';
@@ -14,6 +14,7 @@ import { DB } from '../tokens.js';
 import { catalogue, toView } from './view.js';
 
 type Product = typeof products.$inferSelect;
+type Target = { id: string } | { key: string };
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 const text = (body: unknown, name: string) => {
@@ -25,6 +26,16 @@ const formOf = (body: unknown, photo: boolean): ProductForm => ({
   photo, name: text(body, 'name'), description: text(body, 'description'), code: text(body, 'code'), boxPrice: text(body, 'boxPrice'),
   piecesPerBox: text(body, 'piecesPerBox'), piecePrice: text(body, 'piecePrice'), discountPrice: text(body, 'discountPrice'), discountUntil: text(body, 'discountUntil'),
 });
+
+/**
+ * A form opened on the last day of a discount and saved after it still carries the discount. Untouched, it is
+ * dropped instead of refused (AC39, plan D5).
+ */
+function withoutEnded(form: ProductForm, old: Product | undefined, today: string): ProductForm {
+  const ended = old?.discountUntil && old.discountUntil < today;
+  if (!ended || form.discountUntil !== old.discountUntil || parsePrice(form.discountPrice) !== old.discountPrice) return form;
+  return { ...form, discountPrice: '', discountUntil: '' };
+}
 
 /** The first mistake of the form; the site marks them all before it sends. */
 function checked(form: ProductForm, today: string): ProductValue {
@@ -77,15 +88,23 @@ export class ProductsService {
     return this.save(firmId, { key }, upload);
   }
 
-  private async find(db: Db | Tx, firmId: string, key: string): Promise<Product | undefined> {
-    const [row] = await db.select().from(products).where(and(eq(products.firmId, firmId), eq(products.formKey, key)));
+  /** The whole form is sent again, the photo only when it changes (plan D6). */
+  async change(firmId: string, id: string, upload: PictureUpload) {
+    await this.own(firmId, id);
+    return this.save(firmId, { id }, upload);
+  }
+
+  private async find(db: Db | Tx, firmId: string, target: Target): Promise<Product | undefined> {
+    const wanted = 'id' in target ? eq(products.id, target.id) : eq(products.formKey, target.key);
+    const [row] = await db.select().from(products).where(and(eq(products.firmId, firmId), wanted));
     return row;
   }
 
   /** All or nothing: a refusal or a fault leaves the earlier product and no new file. */
-  private async save(firmId: string, { key }: { key: string }, upload: PictureUpload) {
-    const known = await this.find(this.db, firmId, key);
-    const value = checked(formOf(upload.body, Boolean(upload.file || known)), this.today());
+  private async save(firmId: string, target: Target, upload: PictureUpload) {
+    const known = await this.find(this.db, firmId, target);
+    const today = this.today();
+    const value = checked(withoutEnded(formOf(upload.body, Boolean(upload.file || known)), known, today), today);
     const pictures: Pictures | undefined = upload.file && (await makePictures(upload.file, 'photo'));
     const saved: string[] = [];
     const replaced: string[] = [];
@@ -94,7 +113,9 @@ export class ProductsService {
       const id = await this.db.transaction(async (tx) => {
         // One save of a firm at a time, so two products cannot take one code (AC15).
         await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`products:${firmId}`}, 0))`);
-        const old = await this.find(tx, firmId, key);
+        const old = await this.find(tx, firmId, target);
+        // Deleted meanwhile: it is not made again.
+        if (!old && 'id' in target) throw new ApiError(403, 'P26');
         if (value.code) {
           const [taken] = await tx.select({ id: products.id, name: products.name }).from(products)
             .where(and(eq(products.firmId, firmId), eq(products.code, value.code), old && ne(products.id, old.id)));
@@ -110,7 +131,7 @@ export class ProductsService {
         }
         if (!old) {
           const [product] = await tx.insert(products)
-            .values({ ...columns(value), firmId, formKey: key, photoId: photoId!, createdAt: this.clock.now() })
+            .values({ ...columns(value), firmId, formKey: (target as { key: string }).key, photoId: photoId!, createdAt: this.clock.now() })
             .returning({ id: products.id });
           return product!.id;
         }
