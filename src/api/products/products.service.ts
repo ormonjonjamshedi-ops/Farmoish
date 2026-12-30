@@ -94,6 +94,26 @@ export class ProductsService {
     return this.save(firmId, { id }, upload);
   }
 
+  async hide(firmId: string, id: string, body: unknown) {
+    const hidden = field(body, 'hidden');
+    if (typeof hidden !== 'boolean') throw new ApiError(400, 'P28', { field: 'hidden' });
+    const product = await this.own(firmId, id);
+    await this.db.update(products).set({ hidden }).where(eq(products.id, product.id));
+    return {};
+  }
+
+  /** For good: the rows go in one step, then the pictures. A leftover file could not be reached by anyone (plan D13). */
+  async remove(firmId: string, id: string) {
+    const names = await this.db.transaction(async (tx) => {
+      const [product] = UUID.test(id) ? await tx.delete(products).where(and(eq(products.firmId, firmId), eq(products.id, id))).returning() : [];
+      if (!product) throw new ApiError(403, 'P26');
+      const [photo] = await tx.delete(files).where(eq(files.id, product.photoId)).returning();
+      return photo ? [photo.storedName, photo.smallName!] : [];
+    });
+    await Promise.all(names.map((name) => this.store.remove(name)));
+    return {};
+  }
+
   private async find(db: Db | Tx, firmId: string, target: Target): Promise<Product | undefined> {
     const wanted = 'id' in target ? eq(products.id, target.id) : eq(products.formKey, target.key);
     const [row] = await db.select().from(products).where(and(eq(products.firmId, firmId), wanted));
