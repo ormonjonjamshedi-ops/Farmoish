@@ -1,7 +1,10 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
 import { givenAccount, givenSignedIn, newPhone, signIn } from './fixtures.js';
-import { askCode, fakeTiles, shot } from './helpers.js';
+import { askCode, fakeTiles, sees, shot } from './helpers.js';
 
 const final = (name: string) => readFileSync(`design/logo/final/${name}`);
 /** The outlines of a drawing, which tell one drawing from another. */
@@ -99,4 +102,82 @@ test('[009-AC7] phones get the icon and the name', async ({ page, request }) => 
   expect(manifest).toMatchObject({ name: 'Farmoish', short_name: 'Farmoish', start_url: '/', display: 'browser' });
   expect(manifest.icons).toEqual([expect.objectContaining({ sizes: '512x512', type: 'image/png', purpose: 'any maskable' })]);
   expect(await served(manifest.icons[0].src)).toBe(picture);
+});
+
+const stored = (name: string) => readFileSync(`src/web/public/${name}`, 'utf8').replace(/\r\n/g, '\n');
+const cacheName = () => `offline-${createHash('sha256').update(stored('offline.html')).digest('hex').slice(0, 8)}`;
+const DRAWING = outlines(final('horizontal-color.svg').toString());
+
+/** The stored page shows the whole drawing, letters included, and it fits the screen. */
+async function seesStoredLogo(page: Page) {
+  const logo = page.getByRole('img', { name: 'Farmoish' });
+  await expect(logo).toBeVisible();
+  expect(await logo.locator('path').evaluateAll((paths) => paths.map((path) => path.getAttribute('d')))).toEqual(DRAWING);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+}
+
+/** A site of its own, which can be switched off or given other files. */
+async function smallSite(files: () => Record<string, string>) {
+  const server = createServer((request, response) => {
+    const body = files()[request.url!];
+    const type = request.url!.endsWith('.js') ? 'text/javascript' : 'text/html; charset=utf-8';
+    response.writeHead(body === undefined ? 404 : 200, { 'content-type': type, 'cache-control': 'no-store' }).end(body);
+  });
+  await new Promise<void>((done) => server.listen(0, 'localhost', done));
+  return {
+    address: `http://localhost:${(server.address() as AddressInfo).port}/`,
+    stop: () => new Promise<void>((done) => { server.close(() => done()); server.closeAllConnections(); }),
+  };
+}
+const START = "<!doctype html><title>x</title><script>navigator.serviceWorker.register('/sw.js')</script>";
+const now = () => ({ '/': START, '/sw.js': stored('sw.js'), '/offline.html': stored('offline.html') });
+const ready = (page: Page) => page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+const caches = (page: Page) => page.evaluate(() => window.caches.keys());
+
+test.describe('the stored page', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('[009-AC8] logo on the page opened without internet', async ({ page, context }) => {
+    await page.goto('/');
+    await ready(page);
+    await page.reload();
+    await context.setOffline(true);
+    await page.goto('/register').catch(() => undefined);
+    await sees(page, 'P27');
+    await seesStoredLogo(page);
+    await shot(page, '009-AC8');
+  });
+
+  test('[009-AC10] logo on the stored page when the site does not answer', async ({ page }) => {
+    const site = await smallSite(now);
+    await page.goto(site.address);
+    await ready(page);
+    await site.stop();
+    await page.goto(site.address);
+    await sees(page, 'P28');
+    await seesStoredLogo(page);
+    await shot(page, '009-AC10');
+  });
+
+  test('[009-AC9] an old stored page is replaced on the next visit', async ({ page }) => {
+    let files: Record<string, string> = {
+      '/': START,
+      '/sw.js': stored('sw.js').replace(/const CACHE = '[^']*';/, "const CACHE = 'offline-1';"),
+      '/offline.html': '<!doctype html><h1>old</h1>',
+    };
+    const site = await smallSite(() => files);
+    await page.goto(site.address);
+    await ready(page);
+    await expect.poll(() => caches(page)).toEqual(['offline-1']);
+    files = now();
+    await page.reload();
+    await expect.poll(() => caches(page)).toEqual([cacheName()]);
+    await site.stop();
+    await page.goto(site.address);
+    await seesStoredLogo(page);
+  });
+});
+
+test('[009-AC9] the cache name follows the page', () => {
+  expect(stored('sw.js')).toContain(`const CACHE = '${cacheName()}';`);
 });
