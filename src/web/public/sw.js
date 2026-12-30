@@ -1,6 +1,7 @@
 /* global self, caches, fetch, Request, Response */
 // Shows a page of our own when the site is opened or reloaded without internet (AC59). It keeps nothing else.
-const CACHE = 'offline-1';
+// The name carries the page's SHA-256, so a changed page replaces the stored one (009-AC9). A test compares them.
+const CACHE = 'offline-3256a74d';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.add(new Request('/offline.html', { cache: 'reload' }))));

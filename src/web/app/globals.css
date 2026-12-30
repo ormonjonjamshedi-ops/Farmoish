@@ -27,7 +27,7 @@ h2 { font-size: 1.125rem; font-weight: 650; overflow-wrap: anywhere; }
 .grow { flex: 1; min-width: 0; }
 
 .logo { display: flex; align-items: center; gap: 10px; font-size: 1.375rem; font-weight: 750; letter-spacing: -0.02em; }
-.mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--ink); color: #fff; }
+.mark { display: block; flex: none; height: 36px; color: var(--main); }
 .lang { display: flex; padding: 4px; border-radius: 14px; background: #eceef4; font-size: 0.875rem; }
 .lang button { min-height: 36px; padding: 0 12px; border-radius: 10px; color: #565a68; }
 .lang button[aria-pressed='true'] { background: #fff; color: var(--ink); font-weight: 600; }
@@ -180,7 +180,7 @@ a.file:hover { background: var(--soft-line); }
   .app-top { display: none; }
   .board { display: flex; border-radius: 34px; background: var(--ground); overflow: hidden; }
   .nav { position: static; flex-direction: column; justify-content: flex-start; gap: 10px; width: 112px; flex: none; padding: 26px 0; border-radius: 0; box-shadow: none; align-items: center; }
-  .nav .mark { display: grid; width: 44px; height: 44px; margin-bottom: 18px; background: var(--main); }
+  .nav .mark { display: block; height: 48px; margin-bottom: 18px; }
   .nav button { margin-top: auto; }
   .nav .spot { height: 48px; }
   .body { flex: 1; min-width: 0; gap: 22px; padding: 28px 36px 36px; }
