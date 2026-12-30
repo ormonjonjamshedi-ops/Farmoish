@@ -25,7 +25,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
       {items.length === 0 ? (
         <div className="empty"><span className="tile info"><Icon name={q ? 'search' : 'box'} /></span>{formatMessage(q ? 'P31' : 'P14', lang)}</div>
       ) : (
-        <div className="products">{items.map((p) => <ProductCard key={p.id} product={p} t={t} href={`/catalogue/${p.id}`} />)}</div>
+        <div className="products">{items.map((p) => <ProductCard key={p.id} product={p} lang={lang} href={`/catalogue/${p.id}`} />)}</div>
       )}
     </AppShell>
   );

@@ -6,8 +6,9 @@ import { useState, type FormEvent } from 'react';
 import { useText } from '../../i18n/context';
 import { callApi } from '../../lib/api';
 import { PhotoField } from '../../ui/file-field';
-import { Field, FieldError, Submit, TextArea } from '../../ui/parts';
+import { Field, Submit, TextArea } from '../../ui/parts';
 import { Failure, useSend } from '../../ui/send';
+import { DiscountFields } from './discount';
 
 type Typed = Record<Exclude<ProductField, 'photo'>, string>;
 type Errors = Partial<Record<ProductField, Problem>>;
@@ -73,12 +74,15 @@ export function ProductForm({ today, product }: { today: string; product?: Produ
       <Field label={t.boxPrice} inputMode="decimal" {...bind('boxPrice')} />
       {typed.boxPrice.trim() !== '' && <Field label={t.piecesPerBox} inputMode="numeric" {...bind('piecesPerBox')} />}
       <Field label={t.piecePrice} inputMode="decimal" {...bind('piecePrice')} />
+      <DiscountFields price={bind('discountPrice')} until={bind('discountUntil')} today={today} onRemove={() => {
+        setTyped((now) => ({ ...now, discountPrice: '', discountUntil: '' }));
+        setErrors((now) => ({ ...now, discountPrice: undefined, discountUntil: undefined }));
+      }} />
       <div>
         <Field label={t.codeOptional} autoCapitalize="none" autoCorrect="off" spellCheck={false} {...bind('code')} />
         {takenBy && errors.code && <Link className="link" href={`/catalogue/${takenBy}`}>{t.openProduct}</Link>}
       </div>
       <TextArea label={t.description} {...bind('description')} />
-      <FieldError id="discount-error" code={errors.discountPrice?.code ?? errors.discountUntil?.code} />
       <Submit busy={busy} busyText={t.sending}>{t.save}</Submit>
     </form>
   );
