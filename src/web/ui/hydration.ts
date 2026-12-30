@@ -16,3 +16,14 @@ export function useEarlyText(value: string, onChange: (value: string) => void) {
   }, []);
   return input;
 }
+
+/** The same for a choice: the radio button pressed before the scripts work is taken over. */
+export function useEarlyChoice<T extends string>(onChange: (value: T) => void) {
+  const group = useRef<HTMLFieldSetElement>(null);
+  const first = useRef(onChange);
+  useEffect(() => {
+    const pressed = group.current?.querySelector<HTMLInputElement>('input:checked');
+    if (pressed) first.current(pressed.value as T);
+  }, []);
+  return group;
+}

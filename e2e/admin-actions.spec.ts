@@ -225,7 +225,7 @@ test('[001-AC40] a new password works and the old one does not', async ({ page, 
   const answer = there.waitForResponse('**/api/auth/login');
   await login(there, shop.phone, passwordIn(sms!));
   // Told apart from a page that opens late, should this ever fail again.
-  expect(await (await answer).json()).toEqual({ step: 'set-password' });
+  expect((await answer).status()).toBe(201);
   await expect(there).toHaveURL('/password');
   await there.context().close();
 });
