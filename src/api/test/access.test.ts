@@ -1,6 +1,6 @@
 import { Controller, Get, Post } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { Admin, Public, SignedIn } from '../access/decorators.js';
+import { Admin, Firm, Public, SignedIn } from '../access/decorators.js';
 import { listRoutes, startApp, type TestApp } from './harness.js';
 
 @Controller('probe')
@@ -8,6 +8,7 @@ class ProbeController {
   @Get('open') @Public() open() { return { ok: true }; }
   @Get('own') @SignedIn() own() { return { ok: true }; }
   @Get('admin') @Admin() admin() { return { ok: true }; }
+  @Get('firm') @Firm() firm() { return { ok: true }; }
   @Post('change') @SignedIn() change() { return { ok: true }; }
   @Get('unmarked') unmarked() { return { ok: true }; }
   @Get('boom') @Public() boom() { throw new Error('secret detail'); }
@@ -38,6 +39,21 @@ describe('closed by default', () => {
         expect(res.body).toEqual({ code: 'P26' });
       }
     }
+  });
+
+  it('[002-AC34] a firm route refuses a visitor, a shop and the admin', async () => {
+    const [firm, shop, admin] = [await t.signIn({ role: 'firm' }), await t.signIn({ role: 'shop' }), await t.signIn({ role: 'admin' })];
+    expect(listRoutes(t.app).find((route) => route.path === '/api/probe/firm')?.firmOnly).toBe(true);
+    for (const route of listRoutes(t.app).filter((r) => r.firmOnly)) {
+      const path = route.path.replace(/:\w+/g, '00000000-0000-0000-0000-000000000000');
+      expect((await t.request(route.method, path)).status, `${route.method} ${path}`).toBe(401);
+      for (const other of [shop, admin]) {
+        const res = await t.request(route.method, path, { cookie: other.cookie });
+        expect(res.status, `${route.method} ${path}`).toBe(403);
+        expect(res.body).toEqual({ code: 'P26' });
+      }
+    }
+    expect((await t.request('GET', '/api/probe/firm', { cookie: firm.cookie })).status).toBe(200);
   });
 
   it('[001-AC58] a session opens its own routes, an ended one does not', async () => {
