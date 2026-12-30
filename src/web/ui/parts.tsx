@@ -15,7 +15,7 @@ export const Mark = () => (
 );
 export const Logo = () => <span className="logo"><Mark /><span>Farmoish</span></span>;
 
-export const Message = ({ code }: { code: MessageKey }) => <>{formatMessage(code, useLang())}</>;
+export const Message = ({ code, values }: { code: MessageKey; values?: Record<string, string> }) => <>{formatMessage(code, useLang(), values)}</>;
 
 /** A message about the whole screen. */
 export const Note = ({ code, tone = 'bad', icon = 'warn' }: { code: MessageKey; tone?: 'bad' | 'info' | 'good'; icon?: IconName }) => (
@@ -23,12 +23,12 @@ export const Note = ({ code, tone = 'bad', icon = 'warn' }: { code: MessageKey; 
 );
 
 /** A message about one field, tied to it by its id. */
-export const FieldError = ({ id, code }: { id: string; code?: MessageKey }) =>
-  code ? <div className="error" id={id} role="alert"><Icon name="warn" size={18} /><span><Message code={code} /></span></div> : null;
+export const FieldError = ({ id, code, values }: { id: string; code?: MessageKey; values?: Record<string, string> }) =>
+  code ? <div className="error" id={id} role="alert"><Icon name="warn" size={18} /><span><Message code={code} values={values} /></span></div> : null;
 
-type FieldProps = Omit<ComponentProps<'input'>, 'onChange' | 'prefix' | 'value' | 'ref'> & { label: string; value: string; error?: MessageKey; prefix?: string; end?: ReactNode; onChange: (value: string) => void };
+type FieldProps = Omit<ComponentProps<'input'>, 'onChange' | 'prefix' | 'value' | 'ref'> & { label: string; value: string; error?: MessageKey; errorValues?: Record<string, string>; prefix?: string; end?: ReactNode; onChange: (value: string) => void };
 
-export function Field({ label, error, prefix, end, onChange, value, ...input }: FieldProps) {
+export function Field({ label, error, errorValues, prefix, end, onChange, value, ...input }: FieldProps) {
   const id = useId();
   const ref = useEarlyText(value, onChange);
   return (
@@ -39,7 +39,22 @@ export function Field({ label, error, prefix, end, onChange, value, ...input }: 
         <input {...input} ref={ref} value={value} id={id} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} onChange={(e) => onChange(e.target.value)} />
         {end}
       </div>
-      <FieldError id={`${id}-error`} code={error} />
+      <FieldError id={`${id}-error`} code={error} values={errorValues} />
+    </div>
+  );
+}
+
+/** A longer text. It has no limit of its own: a pasted text must not be cut silently (plan D15). */
+export function TextArea({ label, value, error, errorValues, onChange }: { label: string; value: string; error?: MessageKey; errorValues?: Record<string, string>; onChange: (value: string) => void }) {
+  const id = useId();
+  const ref = useEarlyText<HTMLTextAreaElement>(value, onChange);
+  return (
+    <div>
+      <label className="label" htmlFor={id}>{label}</label>
+      <div className={error ? 'input bad' : 'input'}>
+        <textarea ref={ref} id={id} value={value} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} onChange={(e) => onChange(e.target.value)} />
+      </div>
+      <FieldError id={`${id}-error`} code={error} values={errorValues} />
     </div>
   );
 }

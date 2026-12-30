@@ -11,6 +11,8 @@ const both = async (page: Page, ac: string) => {
 const search = async (page: Page, q: string) => {
   await page.getByRole('searchbox').fill(q);
   await button(page, 'Ҷустуҷӯ').click();
+  // The answer is a new page: the next search waits for it.
+  await expect(page).toHaveURL(q ? `/catalogue?q=${encodeURIComponent(q)}` : '/catalogue');
 };
 
 test('[002-AC1] the firm sees its own products, newest first, a hidden one marked', async ({ page, context }) => {

@@ -1,0 +1,79 @@
+'use client';
+
+import { checkProduct, PRODUCT_FIELDS, type Problem, type ProductField } from '@farmoish/contracts';
+import Link from 'next/link';
+import { useState, type FormEvent } from 'react';
+import { useText } from '../../i18n/context';
+import { callApi } from '../../lib/api';
+import { PhotoField } from '../../ui/file-field';
+import { Field, FieldError, Submit, TextArea } from '../../ui/parts';
+import { Failure, useSend } from '../../ui/send';
+
+type Typed = Record<Exclude<ProductField, 'photo'>, string>;
+type Errors = Partial<Record<ProductField, Problem>>;
+
+const EMPTY: Typed = { name: '', description: '', code: '', boxPrice: '', piecesPerBox: '', piecePrice: '', discountPrice: '', discountUntil: '' };
+
+/** The same form is one product, however often it is sent (AC37). randomUUID needs HTTPS, this works without. */
+const newKey = () =>
+  '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0]! & (15 >> (Number(c) / 4)))).toString(16));
+
+/** `today` is the server's date in Dushanbe, the one the discount is judged by. */
+export function ProductForm({ today }: { today: string }) {
+  const t = useText();
+  const [key] = useState(newKey);
+  const [typed, setTyped] = useState<Typed>(EMPTY);
+  const [photo, setPhoto] = useState<File>();
+  const [errors, setErrors] = useState<Errors>({});
+  const [takenBy, setTakenBy] = useState<string>();
+  const { busy, failure, setFailure, send } = useSend();
+
+  const set = (name: keyof Typed) => (value: string) => setTyped((now) => ({ ...now, [name]: value }));
+  const bind = (name: keyof Typed) => ({ value: typed[name], onChange: set(name), error: errors[name]?.code, errorValues: errors[name]?.params });
+
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    setFailure(undefined);
+    setTakenBy(undefined);
+    const form = { ...typed, photo: Boolean(photo) };
+    const checked = checkProduct(form, today);
+    setErrors(checked.ok ? {} : checked.errors);
+    if (!checked.ok) return;
+    void send(async () => {
+      const body = new FormData();
+      body.append('key', key);
+      for (const [name, value] of Object.entries(typed)) body.append(name, value);
+      if (photo) body.append('photo', photo);
+      const result = await callApi('POST', '/products', body);
+      // A full load that replaces the form in the history, so «Back» cannot bring the old one back (plan D7).
+      if (result.ok) return void window.location.replace('/catalogue');
+      const field = PRODUCT_FIELDS.find((f) => f === result.field);
+      if (!field || result.code === 'P28') return result;
+      setErrors({ [field]: { code: result.code, params: result.params } });
+      setTakenBy(result.productId);
+    });
+  }
+
+  return (
+    <form className="card narrow" onSubmit={onSubmit} noValidate>
+      <Failure failure={failure} />
+      <div>
+        <PhotoField label={t.productPhoto} value={photo} error={errors.photo?.code} onChange={(file, error) => {
+          setPhoto(file);
+          setErrors((now) => ({ ...now, photo: error && { code: error } }));
+        }} />
+      </div>
+      <Field label={t.productName} {...bind('name')} />
+      <Field label={t.boxPrice} inputMode="decimal" {...bind('boxPrice')} />
+      {typed.boxPrice.trim() !== '' && <Field label={t.piecesPerBox} inputMode="numeric" {...bind('piecesPerBox')} />}
+      <Field label={t.piecePrice} inputMode="decimal" {...bind('piecePrice')} />
+      <div>
+        <Field label={t.codeOptional} autoCapitalize="none" autoCorrect="off" spellCheck={false} {...bind('code')} />
+        {takenBy && errors.code && <Link className="link" href={`/catalogue/${takenBy}`}>{t.openProduct}</Link>}
+      </div>
+      <TextArea label={t.description} {...bind('description')} />
+      <FieldError id="discount-error" code={errors.discountPrice?.code ?? errors.discountUntil?.code} />
+      <Submit busy={busy} busyText={t.sending}>{t.save}</Submit>
+    </form>
+  );
+}
