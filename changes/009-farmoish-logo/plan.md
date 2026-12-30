@@ -35,7 +35,7 @@ No new ADR: nothing here is hard to reverse.
 <!-- Format: - [ ] Tn — <text> · AC: NNN-AC1, NNN-AC2 · files: path/a, path/b   ([x] after its commit) -->
 - [x] T1 — The logo above the pages, in the computer menu and in the browser tab: tests against the final drawing (seen red on a clean copy without the logo files), then the finished files are committed · AC: 009-AC1, 009-AC3, 009-AC4, 009-AC5, 009-AC6 · files: e2e/logo.spec.ts, e2e/helpers.ts, src/web/ui/parts.tsx, src/web/ui/app-shell.tsx, src/web/app/globals.css, src/web/app/favicon.ico, src/web/app/icon.svg, design/logo/final
 - [x] T2 — The first page on a phone shows the logo once, above the two buttons · AC: 009-AC2 · files: e2e/logo.spec.ts, src/web/app/page.tsx, src/web/ui/parts.tsx, src/web/app/globals.css
-- [ ] T3 — The icon and the name for the phone's home screen · AC: 009-AC7 · files: e2e/logo.spec.ts, src/web/app/apple-icon.png, src/web/app/manifest.webmanifest
+- [x] T3 — The icon and the name for the phone's home screen · AC: 009-AC7 · files: e2e/logo.spec.ts, src/web/app/apple-icon.png, src/web/app/manifest.webmanifest
 - [ ] T4 — The logo on the stored page, for «Интернет нест» and «Хато шуд», and the old stored page is replaced · AC: 009-AC8, 009-AC9, 009-AC10 · files: e2e/logo.spec.ts, src/web/public/offline.html, src/web/public/sw.js
 
 ## Coverage matrix
