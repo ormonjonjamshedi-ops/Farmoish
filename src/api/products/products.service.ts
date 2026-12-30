@@ -1,0 +1,105 @@
+import { checkProduct, dushanbeDay, PRODUCT_FIELDS, type ProductForm, type ProductValue } from '@farmoish/contracts';
+import { Inject, Injectable } from '@nestjs/common';
+import { and, eq, ne, sql } from 'drizzle-orm';
+import { UUID } from '../admin/queries.js';
+import type { Db } from '../db/database.js';
+import { files, products } from '../db/schema.js';
+import { ApiError } from '../errors.js';
+import { makePictures, type Pictures } from '../files/pictures.js';
+import { FILES, type FileStore } from '../files/store.js';
+import type { PictureUpload } from '../files/upload.js';
+import { field } from '../input.js';
+import { CLOCK, type Clock } from '../ports/clock.js';
+import { DB } from '../tokens.js';
+
+type Product = typeof products.$inferSelect;
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+const text = (body: unknown, name: string) => {
+  const value = field(body, name);
+  return typeof value === 'string' ? value : '';
+};
+
+const formOf = (body: unknown, photo: boolean): ProductForm => ({
+  photo, name: text(body, 'name'), description: text(body, 'description'), code: text(body, 'code'), boxPrice: text(body, 'boxPrice'),
+  piecesPerBox: text(body, 'piecesPerBox'), piecePrice: text(body, 'piecePrice'), discountPrice: text(body, 'discountPrice'), discountUntil: text(body, 'discountUntil'),
+});
+
+/** The first mistake of the form; the site marks them all before it sends. */
+function checked(form: ProductForm, today: string): ProductValue {
+  const result = checkProduct(form, today);
+  if (result.ok) return result.value;
+  const name = PRODUCT_FIELDS.find((f) => result.errors[f])!;
+  const { code, params } = result.errors[name]!;
+  throw new ApiError(400, code, { field: name, ...(params && { params }) });
+}
+
+const columns = ({ discount, ...value }: ProductValue) => ({ ...value, discountPrice: discount?.price ?? null, discountUntil: discount?.until ?? null });
+
+@Injectable()
+export class ProductsService {
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(CLOCK) private readonly clock: Clock,
+    @Inject(FILES) private readonly store: FileStore,
+  ) {}
+
+  /** The form's key makes a repeated sending save onto the product the first one made (AC37). */
+  add(firmId: string, upload: PictureUpload) {
+    const key = text(upload.body, 'key');
+    if (!UUID.test(key)) throw new ApiError(400, 'P28', { field: 'key' });
+    return this.save(firmId, { key }, upload);
+  }
+
+  private async find(db: Db | Tx, firmId: string, key: string): Promise<Product | undefined> {
+    const [row] = await db.select().from(products).where(and(eq(products.firmId, firmId), eq(products.formKey, key)));
+    return row;
+  }
+
+  /** All or nothing: a refusal or a fault leaves the earlier product and no new file. */
+  private async save(firmId: string, { key }: { key: string }, upload: PictureUpload) {
+    const known = await this.find(this.db, firmId, key);
+    const value = checked(formOf(upload.body, Boolean(upload.file || known)), dushanbeDay(this.clock.now()));
+    const pictures: Pictures | undefined = upload.file && (await makePictures(upload.file, 'photo'));
+    const saved: string[] = [];
+    const replaced: string[] = [];
+    try {
+      if (pictures) for (const content of [pictures.large, pictures.small]) saved.push(await this.store.put(content));
+      const id = await this.db.transaction(async (tx) => {
+        // One save of a firm at a time, so two products cannot take one code (AC15).
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`products:${firmId}`}, 0))`);
+        const old = await this.find(tx, firmId, key);
+        if (value.code) {
+          const [taken] = await tx.select({ id: products.id, name: products.name }).from(products)
+            .where(and(eq(products.firmId, firmId), eq(products.code, value.code), old && ne(products.id, old.id)));
+          if (taken) throw new ApiError(409, 'P29', { field: 'code', params: { name: taken.name }, productId: taken.id });
+        }
+        let photoId = old?.photoId;
+        if (pictures) {
+          const [photo] = await tx.insert(files).values({
+            accountId: firmId, kind: 'product', mime: 'image/webp', bytes: pictures.large.length,
+            storedName: saved[0]!, smallName: saved[1]!, originalName: 'photo.webp',
+          }).returning({ id: files.id });
+          photoId = photo!.id;
+        }
+        if (!old) {
+          const [product] = await tx.insert(products)
+            .values({ ...columns(value), firmId, formKey: key, photoId: photoId!, createdAt: this.clock.now() })
+            .returning({ id: products.id });
+          return product!.id;
+        }
+        await tx.update(products).set({ ...columns(value), photoId: photoId! }).where(eq(products.id, old.id));
+        if (pictures) {
+          const [photo] = await tx.delete(files).where(eq(files.id, old.photoId)).returning();
+          if (photo) replaced.push(photo.storedName, photo.smallName!);
+        }
+        return old.id;
+      });
+      await Promise.all(replaced.map((name) => this.store.remove(name)));
+      return { id };
+    } catch (error) {
+      await Promise.all(saved.map((name) => this.store.remove(name)));
+      throw error;
+    }
+  }
+}

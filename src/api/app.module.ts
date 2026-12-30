@@ -14,6 +14,8 @@ import { Sessions } from './auth/sessions.js';
 import { MeController } from './me/me.controller.js';
 import { CodesController } from './codes/codes.controller.js';
 import { CodesService } from './codes/codes.service.js';
+import { ProductsController } from './products/products.controller.js';
+import { ProductsService } from './products/products.service.js';
 import { RegisterController } from './register/register.controller.js';
 import { RegisterService } from './register/register.service.js';
 import { Tickets } from './register/tickets.js';
@@ -33,7 +35,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DiscoveryModule],
-      controllers: [CodesController, RegisterController, AuthController, MeController, AdminController, ResetController, FilesController, ...controllers],
+      controllers: [CodesController, RegisterController, AuthController, MeController, AdminController, ResetController, FilesController, ProductsController, ...controllers],
       providers: [
         { provide: CONFIG, useValue: ports.config },
         { provide: DB, useValue: ports.db },
@@ -51,6 +53,7 @@ export class AppModule {
         DecisionSms,
         Resend,
         RegisterService,
+        ProductsService,
       ],
     };
   }
