@@ -1,0 +1,7 @@
+{
+  "name": "Farmoish",
+  "short_name": "Farmoish",
+  "start_url": "/",
+  "display": "browser",
+  "icons": [{ "src": "/apple-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+}
