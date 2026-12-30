@@ -36,11 +36,13 @@ export class AdminQueries {
     const attached = await this.db.select().from(files).where(eq(files.accountId, a.id)).orderBy(asc(files.originalName));
     const view = (f: (typeof attached)[number]) => ({ id: f.id, mime: f.mime, name: f.originalName });
     const photo = attached.find((f) => f.kind === 'photo');
+    const logo = attached.find((f) => f.kind === 'logo');
     return {
       id: a.id, role: a.role, status: a.status, name: a.name, phone: a.phone, size: a.size, address: a.address, lat: a.lat, lng: a.lng,
       rejectReason: a.rejectReason, submittedAt: a.submittedAt, decidedAt: a.decidedAt,
       documents: attached.filter((f) => f.kind === 'document').map(view),
       photo: photo ? view(photo) : null,
+      ...(a.role === 'firm' && { logo: logo ? { id: logo.id } : null }),
       smsFailed: smsFailed(a, this.clock.now()),
       canResend: canResend(a),
     };

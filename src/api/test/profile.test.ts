@@ -42,7 +42,7 @@ describe('own profile and files', () => {
 
   it('[001-AC49] firm profile', async () => {
     const firm = await t.signIn({ role: 'firm' });
-    expect(await me(firm.cookie)).toEqual({ role: 'firm', name: 'Test', phone: firm.account.phone, lang: null, mustSetPassword: false });
+    expect(await me(firm.cookie)).toEqual({ role: 'firm', name: 'Test', phone: firm.account.phone, lang: null, mustSetPassword: false, logo: null });
   });
 
   it('[001-AC48] the chosen language is kept with the account', async () => {

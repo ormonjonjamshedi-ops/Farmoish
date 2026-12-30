@@ -11,6 +11,7 @@ import { AuthController } from './auth/auth.controller.js';
 import { PasswordReset } from './auth/reset.js';
 import { ResetController } from './auth/reset.controller.js';
 import { Sessions } from './auth/sessions.js';
+import { Logos } from './me/logo.js';
 import { MeController } from './me/me.controller.js';
 import { CodesController } from './codes/codes.controller.js';
 import { CodesService } from './codes/codes.service.js';
@@ -53,6 +54,7 @@ export class AppModule {
         DecisionSms,
         Resend,
         RegisterService,
+        Logos,
         ProductsService,
       ],
     };
