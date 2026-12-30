@@ -18,3 +18,7 @@ export async function productForm(change: Record<string, string> = {}, photo?: B
 
 export const addProduct = async (t: TestApp, cookie: string, change: Record<string, string> = {}, photo?: Buffer | null) =>
   t.request('POST', '/api/products', { cookie, form: await productForm(change, photo) });
+
+/** Sends the whole form again, as the site does. `photo` is sent only when given. */
+export const editProduct = async (t: TestApp, cookie: string, id: string, change: Record<string, string> = {}, photo: Buffer | null = null) =>
+  t.request('PUT', `/api/products/${id}`, { cookie, form: await productForm(change, photo) });
