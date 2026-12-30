@@ -99,7 +99,7 @@ export async function startApp(options: { controllers?: Type[] } = {}) {
   }
 
   return {
-    app, db, clock, sms, logs, publicUrl, request, signIn, disk,
+    app, db, clock, sms, logs, publicUrl, request, signIn, disk, files,
     storedFiles: () => readdir(filesDir),
     async reset() {
       await db.execute(sql`truncate accounts, files, phone_codes, login_attempts, tickets, sessions cascade`);
