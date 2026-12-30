@@ -23,6 +23,11 @@ export class AdminController {
     return this.queries.details(id);
   }
 
+  @Get('accounts/:id/products')
+  products(@Param('id') id: string) {
+    return this.queries.products(id);
+  }
+
   @Post('accounts/:id/approve')
   approve(@Param('id') id: string, @Body() body: unknown) {
     return this.decisions.approve(id, body);

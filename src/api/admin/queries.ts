@@ -1,7 +1,9 @@
+import { dushanbeDay } from '@farmoish/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, ne } from 'drizzle-orm';
 import type { Db } from '../db/database.js';
 import { accounts, files, type Status } from '../db/schema.js';
+import { catalogue } from '../products/view.js';
 import { ApiError } from '../errors.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
 import { DB } from '../tokens.js';
@@ -26,6 +28,15 @@ export class AdminQueries {
         rejectReason: a.rejectReason, smsFailed: smsFailed(a, this.clock.now()), canResend: canResend(a),
       })),
     };
+  }
+
+  /** The catalogue of an approved firm, for looking only (R-044). */
+  async products(id: string) {
+    const [firm] = UUID.test(id)
+      ? await this.db.select({ id: accounts.id }).from(accounts).where(and(eq(accounts.id, id), eq(accounts.role, 'firm'), eq(accounts.status, 'approved')))
+      : [];
+    if (!firm) throw new ApiError(403, 'P26');
+    return catalogue(this.db, firm.id, dushanbeDay(this.clock.now()));
   }
 
   async details(id: string) {
