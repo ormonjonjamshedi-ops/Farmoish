@@ -1,4 +1,4 @@
-import { checkProduct, dushanbeDay, PRODUCT_FIELDS, type ProductForm, type ProductValue } from '@farmoish/contracts';
+import { checkProduct, cleanCode, dushanbeDay, PRODUCT_FIELDS, type ProductForm, type ProductValue } from '@farmoish/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import { UUID } from '../admin/queries.js';
@@ -11,6 +11,7 @@ import type { PictureUpload } from '../files/upload.js';
 import { field } from '../input.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
 import { DB } from '../tokens.js';
+import { catalogue, toView } from './view.js';
 
 type Product = typeof products.$inferSelect;
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -44,6 +45,31 @@ export class ProductsService {
     @Inject(FILES) private readonly store: FileStore,
   ) {}
 
+  private today() {
+    return dushanbeDay(this.clock.now());
+  }
+
+  list(firmId: string, q: unknown) {
+    return catalogue(this.db, firmId, this.today(), typeof q === 'string' ? cleanCode(q) : '');
+  }
+
+  async byCode(firmId: string, code: unknown) {
+    const wanted = typeof code === 'string' ? cleanCode(code) : '';
+    const [row] = wanted ? await this.db.select({ id: products.id }).from(products).where(and(eq(products.firmId, firmId), eq(products.code, wanted))) : [];
+    return { id: row?.id ?? null };
+  }
+
+  /** The firm's own product. A foreign, deleted and unknown one are answered alike (AC35). */
+  private async own(firmId: string, id: string): Promise<Product> {
+    const [row] = UUID.test(id) ? await this.db.select().from(products).where(and(eq(products.firmId, firmId), eq(products.id, id))) : [];
+    if (!row) throw new ApiError(403, 'P26');
+    return row;
+  }
+
+  async one(firmId: string, id: string) {
+    return toView(await this.own(firmId, id), this.today());
+  }
+
   /** The form's key makes a repeated sending save onto the product the first one made (AC37). */
   add(firmId: string, upload: PictureUpload) {
     const key = text(upload.body, 'key');
@@ -59,7 +85,7 @@ export class ProductsService {
   /** All or nothing: a refusal or a fault leaves the earlier product and no new file. */
   private async save(firmId: string, { key }: { key: string }, upload: PictureUpload) {
     const known = await this.find(this.db, firmId, key);
-    const value = checked(formOf(upload.body, Boolean(upload.file || known)), dushanbeDay(this.clock.now()));
+    const value = checked(formOf(upload.body, Boolean(upload.file || known)), this.today());
     const pictures: Pictures | undefined = upload.file && (await makePictures(upload.file, 'photo'));
     const saved: string[] = [];
     const replaced: string[] = [];

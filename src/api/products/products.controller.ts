@@ -1,4 +1,4 @@
-import { Controller, Inject, Post, Req, Res } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Post, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Firm, Session, type CurrentSession } from '../access/decorators.js';
 import { readPicture } from '../files/upload.js';
@@ -9,6 +9,21 @@ import { ProductsService } from './products.service.js';
 @Firm()
 export class ProductsController {
   constructor(@Inject(ProductsService) private readonly products: ProductsService) {}
+
+  @Get()
+  list(@Session() session: CurrentSession, @Query('q') q: unknown) {
+    return this.products.list(session.accountId, q);
+  }
+
+  @Get('by-code')
+  byCode(@Session() session: CurrentSession, @Query('code') code: unknown) {
+    return this.products.byCode(session.accountId, code);
+  }
+
+  @Get(':id')
+  one(@Session() session: CurrentSession, @Param('id') id: string) {
+    return this.products.one(session.accountId, id);
+  }
 
   @Post()
   async add(@Session() session: CurrentSession, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
