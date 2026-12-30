@@ -156,6 +156,7 @@ it('[001-AC40] [001-AC45] a login on a connection unused for some seconds is ans
   });
   expect(await ask()).toBe('HTTP/1.1 201 Created');
   await new Promise((resolve) => setTimeout(resolve, 7_000));
+  expect(socket.closed).toBe(false);
   expect(await ask()).toBe('HTTP/1.1 201 Created');
   socket.removeAllListeners('close').destroy();
 }, 20_000);

@@ -40,6 +40,8 @@ const proxy = http.createServer((request, response) => {
   onward.on('error', () => response.destroy());
   request.pipe(onward);
 });
+// As in the API itself: the site keeps its connections.
+proxy.keepAliveTimeout = 75_000;
 // The tests start when this port answers, so it opens only once the API is up.
 api.stdout.on('data', (text) => {
   process.stdout.write(text);

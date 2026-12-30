@@ -1,3 +1,4 @@
+import type { Server } from 'node:http';
 import 'reflect-metadata';
 import type { Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -26,5 +27,7 @@ export async function createApp({ config, database, clock, sms, files, log, cont
   app.setGlobalPrefix('api');
   app.use(requestLog(log), originCheck(config.publicUrl));
   app.useGlobalFilters(new ErrorFilter(log));
+  // The site keeps its connections to the API. With the usual 5 seconds a request could meet one that is just being closed.
+  (app.getHttpServer() as Server).keepAliveTimeout = 75_000;
   return app;
 }
