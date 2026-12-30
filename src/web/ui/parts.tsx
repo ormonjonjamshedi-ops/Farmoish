@@ -13,7 +13,7 @@ export const Mark = () => (
     <path d="M19.5 16A3.5 3.5 0 0 1 23 12.5H42A3.5 3.5 0 0 1 42 19.5H26.5V25.5H37A3.5 3.5 0 0 1 37 32.5H26.5V44A3.5 3.5 0 0 1 19.5 44Z" fill="#fff" />
   </svg>
 );
-export const Logo = () => <div className="logo"><Mark /><span>Farmoish</span></div>;
+export const Logo = () => <span className="logo"><Mark /><span>Farmoish</span></span>;
 
 export const Message = ({ code }: { code: MessageKey }) => <>{formatMessage(code, useLang())}</>;
 
