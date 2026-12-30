@@ -76,3 +76,13 @@ test('[009-AC6] browser tab icon is the final drawing', async ({ page, request }
   const served = await Promise.all(links.map(async (href) => (await (await request.get(href)).body()).toString('base64')));
   expect(served.sort()).toEqual([final('favicon.ico'), final('favicon.svg')].map((file) => file.toString('base64')).sort());
 });
+
+test('[009-AC2] first page on a phone shows the logo once above the buttons', async ({ page }) => {
+  await page.goto('/');
+  await seesLogo(page);
+  const logo = (await page.locator('.logo:visible').boundingBox())!;
+  const button = (await page.getByRole('link', { name: 'Даромадан' }).boundingBox())!;
+  expect(logo.y + logo.height).toBeLessThanOrEqual(button.y);
+  await expect(page.getByRole('heading', { level: 1 }).locator('.logo')).toBeVisible();
+  await shot(page, '009-AC2');
+});
