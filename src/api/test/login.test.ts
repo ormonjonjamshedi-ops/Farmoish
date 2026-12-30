@@ -1,3 +1,4 @@
+import { connect } from 'node:net';
 import { hash } from '@node-rs/argon2';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -142,3 +143,19 @@ describe('firm and shop login', () => {
     expect(t.logs.join('\n')).not.toMatch(/my-own-password|from-the-sms/);
   });
 });
+
+it('[001-AC40] [001-AC45] a login on a connection unused for some seconds is answered', async () => {
+  await account();
+  const { hostname, port } = new URL(await t.app.getUrl());
+  // The site keeps its connections to the API. One closed here at the wrong moment turns a right password into «Хато шуд».
+  const socket = connect(Number(port), hostname);
+  const body = JSON.stringify({ phone: PHONE, password: 'own-password' });
+  const ask = () => new Promise<string>((resolve, reject) => {
+    socket.once('data', (data) => resolve(String(data).split('\r\n')[0]!)).once('close', () => reject(new Error('the API closed the connection')));
+    socket.write(`POST /api/auth/login HTTP/1.1\r\nHost: ${hostname}\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\n\r\n${body}`);
+  });
+  expect(await ask()).toBe('HTTP/1.1 201 Created');
+  await new Promise((resolve) => setTimeout(resolve, 7_000));
+  expect(await ask()).toBe('HTTP/1.1 201 Created');
+  socket.removeAllListeners('close').destroy();
+}, 20_000);
