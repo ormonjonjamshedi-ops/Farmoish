@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 size: M
 branch: work/2026-12-30-009-farmoish-logo
 created: 2026-12-30
