@@ -11,5 +11,5 @@ export interface RequestRow {
 }
 /** One request with everything the shop sent. */
 export interface RequestDetails extends RequestRow {
-  status: Status; address?: string; lat?: number; lng?: number; documents: FileView[]; photo: FileView | null;
+  status: Status; address?: string; lat?: number; lng?: number; documents: FileView[]; photo: FileView | null; logo?: { id: string } | null;
 }

@@ -12,13 +12,13 @@ const DOCUMENT = [...PHOTO, 'application/pdf'];
 /** What can be told before sending; the server looks at the content itself. */
 const fits = (file: File, types: string[]) => types.includes(file.type) && file.size <= MAX_FILE_BYTES;
 
-interface PickerProps { label: string; id: string; types: string[]; many?: boolean; bad: boolean; icon: 'file' | 'image'; text: string; described?: string; onPick: (files: File[]) => void }
-function Picker({ label, id, types, many, bad, icon, text, described, onPick }: PickerProps) {
+interface PickerProps { disabled?: boolean; label: string; id: string; types: string[]; many?: boolean; bad: boolean; icon: 'file' | 'image'; text: string; described?: string; onPick: (files: File[]) => void }
+function Picker({ label, id, types, many, bad, icon, text, described, disabled, onPick }: PickerProps) {
   const input = useEarlyFiles(onPick);
   return (
   <div className={bad ? 'drop bad' : 'drop'}>
     <Icon name={icon} size={20} /><span aria-hidden="true">{text}</span>
-    <input ref={input} id={id} type="file" aria-label={label} accept={types.join(',')} multiple={many} aria-invalid={bad} aria-describedby={described}
+    <input ref={input} id={id} type="file" disabled={disabled} aria-label={label} accept={types.join(',')} multiple={many} aria-invalid={bad} aria-describedby={described}
       onChange={(e) => {
         const files = [...(e.target.files ?? [])];
         // Emptied, so the same file can be chosen again.
@@ -70,7 +70,7 @@ export function DocumentsField({ value, error, onChange }: FieldProps<File[]>) {
 
 /** One picture of the shop, shown as soon as it is chosen. A wrong one gets P12 and the earlier one stays (AC21). */
 /** `current` is the picture already kept, shown until another one is chosen. */
-export function PhotoField({ value, error, onChange, label, current }: FieldProps<File | undefined> & { label?: string; current?: string }) {
+export function PhotoField({ value, error, onChange, label, current, disabled }: FieldProps<File | undefined> & { label?: string; current?: string; disabled?: boolean }) {
   const t = useText();
   const title = label ?? t.photo;
   const id = useId();
@@ -87,7 +87,7 @@ export function PhotoField({ value, error, onChange, label, current }: FieldProp
       <label className="label" htmlFor={id}>{title}</label>
       <div className="stack tight">
         {(address ?? current) && <img className="picture" src={address ?? current} alt="" />}
-        <Picker label={title} id={id} types={PHOTO} bad={Boolean(error)} icon="image" text={value || current ? t.otherPhoto : t.choosePhoto} described={`${id}-error`}
+        <Picker label={title} id={id} types={PHOTO} disabled={disabled} bad={Boolean(error)} icon="image" text={value || current ? t.otherPhoto : t.choosePhoto} described={`${id}-error`}
           onPick={([file]) => (file && fits(file, PHOTO) ? onChange(file) : onChange(value, 'P12'))} />
       </div>
       <FieldError id={`${id}-error`} code={error} />

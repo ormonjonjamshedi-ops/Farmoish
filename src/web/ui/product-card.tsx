@@ -5,10 +5,10 @@ import { showDay } from '../lib/format';
 
 export const money = (t: UiText, dirams: number) => `${showPrice(dirams)} ${t.somoni}`;
 
-/** One product in a list, with the prices it has. With `href` the whole card opens it. */
-export function ProductCard({ product, lang, href }: { product: ProductView; lang: Lang; href?: string }) {
+/** One product in a list, with the prices it has. With `href` the whole card opens it, `full` adds the description. */
+export function ProductCard({ product, lang, href, full }: { product: ProductView; lang: Lang; href?: string; full?: boolean }) {
   const t = ui[lang];
-  const { name, photoId, boxPrice, piecesPerBox, piecePrice, discount, hidden, code } = product;
+  const { name, photoId, boxPrice, piecesPerBox, piecePrice, discount, hidden, code, description } = product;
   return (
     <article className="product">
       <img className="thumb" src={`/api/files/${photoId}?size=small`} alt="" loading="lazy" />
@@ -18,6 +18,7 @@ export function ProductCard({ product, lang, href }: { product: ProductView; lan
         {discount && <span className="tag firm">{t.discountUntil.replace('{day}', showDay(discount.until, lang))}</span>}
         {piecePrice !== null && <span className="price">{t.pieceUnit}: <b>{money(t, piecePrice)}</b></span>}
         {code && <span className="price muted">{t.productCode}: {code}</span>}
+        {full && description && <p className="text">{description}</p>}
         {hidden && <span className="tag off-list">{t.hiddenMark}</span>}
       </div>
     </article>

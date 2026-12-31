@@ -4,7 +4,7 @@ import { showDate } from '../../../../lib/format';
 import { listOf, type RequestDetails } from '../../../../lib/requests';
 import { readApi } from '../../../../lib/server-api';
 import { mapTiles } from '../../../../lib/tiles';
-import { Fact, PhotoCard, ShopCards, WhoCard } from '../../../../ui/account-cards';
+import { Fact, FirmCard, PhotoCard, ShopCards, WhoCard } from '../../../../ui/account-cards';
 import { AppShell } from '../../../../ui/app-shell';
 import { Answer } from './answer';
 
@@ -26,6 +26,7 @@ export default async function OneRequest({ params }: { params: Promise<{ id: str
         </div>
         <div className="stack">
           {shop && <PhotoCard photo={request.photo} />}
+          {!shop && request.status === 'approved' && <FirmCard id={request.id} logo={request.logo} />}
           <Answer request={request} />
         </div>
       </div>

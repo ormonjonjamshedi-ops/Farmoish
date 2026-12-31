@@ -231,6 +231,10 @@ a.title::after { content: ''; position: absolute; inset: 0; border-radius: 22px;
 .price b { font-weight: 700; }
 .tag.off-list { background: var(--soft-line); color: var(--muted); }
 .toolbar { display: grid; gap: 10px; align-items: start; }
+.price b, .price s { white-space: nowrap; }
+.product .text { margin: 0; font-size: 0.9375rem; white-space: pre-line; overflow-wrap: anywhere; }
+.logo-card .picture { max-height: 240px; object-fit: contain; }
+.busy { display: flex; align-items: center; gap: 8px; margin: 0; }
 .scanner { width: min(560px, calc(100vw - 32px)); margin: auto; padding: 16px; border: 0; border-radius: 22px; background: #fff; color: var(--ink); }
 .scanner[open] { display: grid; gap: 14px; }
 .scanner::backdrop { background: rgb(16 18 35 / 0.6); }
