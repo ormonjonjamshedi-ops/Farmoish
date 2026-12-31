@@ -43,7 +43,7 @@ export function AppShell({ place, title, back, role, children }: Props) {
   });
 
   return (
-    <div className={forShop ? 'app for-shop' : 'app'}>
+    <div className="app">
       <Waves />
       <header className="app-top"><Logo /><LangSwitch lang={lang} /></header>
       <div className="board">

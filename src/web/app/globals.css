@@ -245,13 +245,7 @@ a.title::after { content: ''; position: absolute; inset: 0; border-radius: 22px;
 .price s { color: var(--muted); }
 
 /* The shop: firms, a product, the basket */
-.product.firm-row { align-items: center; grid-template-columns: 64px minmax(0, 1fr); }
-.firm-row .thumb, .firm-head .thumb { width: 64px; height: 64px; object-fit: contain; border-radius: 16px; }
-.firm-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.product-page { justify-items: start; }
-.product-page > a { justify-self: stretch; }
-.product-page .picture { object-fit: contain; max-height: 320px; }
-.product-page .text { white-space: pre-line; overflow-wrap: anywhere; }
+.post .text { white-space: pre-line; overflow-wrap: anywhere; }
 .stepper { display: flex; align-items: center; gap: 10px; }
 .stepper .input { flex: 1; min-width: 0; }
 .stepper .input input { width: 100%; text-align: center; }
@@ -262,29 +256,37 @@ a.title::after { content: ''; position: absolute; inset: 0; border-radius: 22px;
 .line-actions .sum { white-space: nowrap; font-size: 1.0625rem; }
 .total { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 1.125rem; }
 
-/* A shop's pages have their own colours: violet, pink, orange (the owner's wish of 2026-12-31).
-   White text stands only on --glow, where its contrast is at least 4.5; the orange end is decoration. */
-.for-shop {
-  --main: #c3256f; --main-dark: #9c1d6b; --ground: #fdf5f9; --soft-line: #f6e4ee; --blue-tint: #fde6f1; --blue-ink: #8a1a63;
-  --glow: linear-gradient(100deg, #7a2fb5, #b0288c 55%, #d4236a); --sunset: linear-gradient(110deg, #7a2fb5, #d4236a 55%, #f58529);
-  background: var(--ground);
-}
-.for-shop :focus-visible { outline-color: #d58ac0; }
-.for-shop .app-top { background: var(--sunset); color: #fff; }
-.for-shop .app-top .mark { color: #fff; }
-.for-shop .app-top .mark path:last-child { fill: #b0288c; }
-.for-shop .nav [aria-current] { color: var(--blue-ink); }
-.for-shop .nav [aria-current] .spot, .for-shop .nav [aria-current]:hover .spot { background: var(--glow); }
-.for-shop .button.primary:not(.off) { border: 0; background: var(--glow); box-shadow: 0 8px 20px rgb(195 37 111 / 0.28); }
-.for-shop .button.primary:not(.off):hover { background: linear-gradient(100deg, #6a279e, #9c1d6b 55%, #b91d5c); }
-.for-shop .choice:has(:checked) { background: #fff0f7; }
-.for-shop .info.note, .for-shop .tile.info { background: var(--blue-tint); color: var(--blue-ink); }
-.for-shop .stepper .button { color: var(--main); }
-.for-shop .total { background: var(--glow); color: #fff; }
-/* A firm's logo stands in a ring. */
-.for-shop .firm-row .thumb, .for-shop .firm-head .thumb { padding: 3px; border: 3px solid transparent; border-radius: 50%; background: linear-gradient(#fff, #fff) padding-box, var(--sunset) border-box; color: var(--main); }
-.firm-head { justify-content: flex-start; }
+/* Shown the way photo networks show things (the owner's wish of 2026-12-31): round logos, a profile, a grid of photos, a post. */
+.ring { display: grid; place-items: center; flex: none; width: 64px; height: 64px; padding: 3px; border: 3px solid transparent; border-radius: 50%; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, var(--main), #6fa3ff) border-box; color: var(--main); overflow: hidden; }
+img.ring { object-fit: contain; }
+.product.firm-row { align-items: center; grid-template-columns: 64px minmax(0, 1fr); }
+.circles { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 20px 8px; padding: 18px 8px; border-radius: 22px; background: #fff; }
+.product.firm-circle { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; padding: 0; background: none; text-align: center; }
+.firm-circle .ring { width: 84px; height: 84px; }
+.firm-circle .title { display: -webkit-box; max-width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 0.875rem; line-height: 1.25; }
+.firm-head { display: flex; align-items: center; gap: 18px; }
+.firm-head .ring { width: 92px; height: 92px; }
+.firm-head .stack { justify-items: start; }
+.posts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; margin: 0 -16px; }
+.posts .product { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; padding: 0; border-radius: 0; overflow: hidden; }
+.posts .thumb { width: 100%; height: auto; aspect-ratio: 1; border-radius: 0; }
+.posts .about { padding: 10px 12px 16px; }
+.posts .price { font-size: 0.875rem; }
+.posts .tag { white-space: normal; padding: 4px 8px; font-size: 0.8125rem; }
+.posts a.title::after { border-radius: 0; }
+.post { gap: 0; padding: 0; overflow: hidden; }
+.post-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+.post-head .ring { width: 44px; height: 44px; padding: 2px; border-width: 2px; }
+.post-head span:last-child { min-width: 0; }
+.post .picture { aspect-ratio: 1; max-height: 560px; border-radius: 0; object-fit: contain; }
+.post .about { display: grid; justify-items: start; gap: 10px; padding: 16px; }
+@media (max-width: 899px) { .post { margin: 0 -16px; border-radius: 0; } }
 @media (min-width: 900px) {
-  .for-shop { background: var(--sunset); }
-  .for-shop > .bg { display: none; }
+  .circles { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); padding: 28px 16px; }
+  .firm-circle .ring { width: 104px; height: 104px; } .firm-circle .title { font-size: 1rem; }
+  .firm-head .ring { width: 120px; height: 120px; }
+  .post .picture { max-height: 420px; }
+  .posts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+  .posts .product { border-radius: 16px; } .posts a.title::after { border-radius: 16px; }
 }
+@media (min-width: 1200px) { .posts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

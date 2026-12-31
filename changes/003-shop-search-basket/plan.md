@@ -143,4 +143,5 @@ API tests are in `src/api/test/`, browser tests in `e2e/`.
 
 ## Log
 - 2026-12-31 — created.
-- 2026-12-31 — T12 stop: the owner saw the firms, a firm, a product and a basket at 390 and 1440 px and asked for changes: "make the shop's pages in Instagram colours". Done as a theme of the shop's pages only (`.for-shop` in globals.css, set by app-shell.tsx); the firm's and the admin's pages stay blue. Waiting for the owner's OK before T13.
+- 2026-12-31 — T12 stop: the owner saw the firms, a firm, a product and a basket at 390 and 1440 px and asked for changes: "make the shop's pages in Instagram colours". Done as a theme of the shop's pages only (`.for-shop` in globals.css, set by app-shell.tsx); the firm's and the admin's pages stay blue.
+- 2026-12-31 — the owner corrected this: they meant the way Instagram shows things, not its colours. The colours are back to Farmoish's own; the shop sees firms as round logos, a firm as a profile with a grid of photos, a product as a post. New: src/web/ui/firm-logo.tsx, the number of a firm's products on its page. Waiting for the owner's OK before T13.

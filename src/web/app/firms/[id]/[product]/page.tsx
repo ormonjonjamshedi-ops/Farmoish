@@ -1,8 +1,10 @@
 import { formatMessage, type ShopProductPage } from '@farmoish/contracts';
+import Link from 'next/link';
 import { currentLang } from '../../../../i18n/lang';
 import { ui } from '../../../../i18n/ui';
 import { readFound, requireShop } from '../../../../lib/server-api';
 import { AppShell } from '../../../../ui/app-shell';
+import { FirmLogo } from '../../../../ui/firm-logo';
 import { Icon } from '../../../../ui/icons';
 import { Photo } from '../../../../ui/photo';
 import { Prices } from '../../../../ui/product-card';
@@ -26,12 +28,14 @@ export default async function Product({ params }: { params: Promise<{ id: string
   return (
     <AppShell place="firms" title={product.name} back={`/firms/${firm.id}`}>
       <div className="columns">
-        <section className="card product-page">
+        <section className="card post">
+          <Link className="post-head" href={`/firms/${firm.id}`}><FirmLogo logoId={firm.logoId} /><span>{firm.name}</span></Link>
           <Photo id={product.photoId} />
-          <span className="muted">{firm.name}</span>
-          <Prices product={product} lang={lang} />
-          {product.code && <span className="price muted">{t.productCode}: {product.code}</span>}
-          {product.description && <p className="text">{product.description}</p>}
+          <div className="about">
+            <Prices product={product} lang={lang} />
+            {product.code && <span className="price muted">{t.productCode}: {product.code}</span>}
+            {product.description && <p className="text">{product.description}</p>}
+          </div>
         </section>
         <Add key={product.id} product={product} inBasket={inBasket} />
       </div>

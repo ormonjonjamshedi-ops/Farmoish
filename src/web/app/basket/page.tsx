@@ -4,6 +4,7 @@ import { currentLang } from '../../i18n/lang';
 import { ui } from '../../i18n/ui';
 import { readApi, requireShop } from '../../lib/server-api';
 import { AppShell } from '../../ui/app-shell';
+import { FirmLogo } from '../../ui/firm-logo';
 import { Icon } from '../../ui/icons';
 import { money } from '../../ui/product-card';
 
@@ -21,7 +22,7 @@ export default async function Baskets() {
         <div className="products">
           {items.map(({ firm, lines, total }) => (
             <article className="product firm-row" key={firm.id}>
-              {firm.logoId ? <img className="thumb" src={`/api/files/${firm.logoId}?size=small`} alt="" loading="lazy" /> : <span className="thumb tile firm"><Icon name="firm" size={30} /></span>}
+              <FirmLogo logoId={firm.logoId} />
               <div className="about">
                 <Link className="title" href={`/basket/${firm.id}`}>{firm.name}</Link>
                 <span className="muted">{t.lineCount.replace('{n}', String(lines))}</span>

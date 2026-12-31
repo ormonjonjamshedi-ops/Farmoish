@@ -4,6 +4,7 @@ import { currentLang } from '../../i18n/lang';
 import { ui } from '../../i18n/ui';
 import { readApi, requireShop } from '../../lib/server-api';
 import { AppShell } from '../../ui/app-shell';
+import { FirmLogo } from '../../ui/firm-logo';
 import { Icon } from '../../ui/icons';
 import { Search } from '../../ui/search';
 
@@ -21,10 +22,10 @@ export default async function Firms({ searchParams }: { searchParams: Promise<{ 
       {items.length === 0 ? (
         <div className="empty"><span className="tile info"><Icon name={q ? 'search' : 'firm'} /></span>{formatMessage(q ? 'P40' : 'P14', lang)}</div>
       ) : (
-        <div className="products">
+        <div className="circles">
           {items.map((firm) => (
-            <article className="product firm-row" key={firm.id}>
-              {firm.logoId ? <img className="thumb" src={`/api/files/${firm.logoId}?size=small`} alt="" loading="lazy" /> : <span className="thumb tile firm"><Icon name="firm" size={30} /></span>}
+            <article className="product firm-circle" key={firm.id}>
+              <FirmLogo logoId={firm.logoId} />
               <Link className="title" href={`/firms/${firm.id}`}>{firm.name}</Link>
             </article>
           ))}
