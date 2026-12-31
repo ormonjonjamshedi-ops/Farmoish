@@ -6,7 +6,8 @@ import { useState, type FormEvent } from 'react';
 import { useText } from '../../i18n/context';
 import { callApi } from '../../lib/api';
 import { PhotoField } from '../../ui/file-field';
-import { Field, Submit, TextArea } from '../../ui/parts';
+import { Field, Note, Submit, TextArea } from '../../ui/parts';
+import { useScanner } from '../../ui/scanner';
 import { Failure, useSend } from '../../ui/send';
 import { DiscountFields } from './discount';
 
@@ -37,6 +38,8 @@ export function ProductForm({ today, product }: { today: string; product?: Produ
 
   const set = (name: keyof Typed) => (value: string) => setTyped((now) => ({ ...now, [name]: value }));
   const bind = (name: keyof Typed) => ({ value: typed[name], onChange: set(name), error: errors[name]?.code, errorValues: errors[name]?.params });
+
+  const scanner = useScanner(set('code'));
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -78,9 +81,11 @@ export function ProductForm({ today, product }: { today: string; product?: Produ
         setTyped((now) => ({ ...now, discountPrice: '', discountUntil: '' }));
         setErrors((now) => ({ ...now, discountPrice: undefined, discountUntil: undefined }));
       }} />
-      <div>
-        <Field label={t.codeOptional} autoCapitalize="none" autoCorrect="off" spellCheck={false} {...bind('code')} />
+      <div className="stack tight">
+        <Field label={t.codeOptional} autoCapitalize="none" autoCorrect="off" spellCheck={false} end={scanner.button} {...bind('code')} />
         {takenBy && errors.code && <Link className="link" href={`/catalogue/${takenBy}`}>{t.openProduct}</Link>}
+        {scanner.refused && <Note code="P30" />}
+        {scanner.window}
       </div>
       <TextArea label={t.description} {...bind('description')} />
       <Submit busy={busy} busyText={t.sending}>{t.save}</Submit>

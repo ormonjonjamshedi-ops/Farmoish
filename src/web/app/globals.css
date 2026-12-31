@@ -230,7 +230,12 @@ a.title::after { content: ''; position: absolute; inset: 0; border-radius: 22px;
 .price { font-size: 0.9375rem; overflow-wrap: anywhere; }
 .price b { font-weight: 700; }
 .tag.off-list { background: var(--soft-line); color: var(--muted); }
-.toolbar { display: grid; gap: 10px; }
+.toolbar { display: grid; gap: 10px; align-items: start; }
+.scanner { width: min(560px, calc(100vw - 32px)); margin: auto; padding: 16px; border: 0; border-radius: 22px; background: #fff; color: var(--ink); }
+.scanner[open] { display: grid; gap: 14px; }
+.scanner::backdrop { background: rgb(16 18 35 / 0.6); }
+.scanner video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; background: var(--ink); }
+.scanner p { margin: 0; text-align: center; }
 @media (min-width: 900px) { .toolbar { grid-template-columns: minmax(0, 1fr) auto; } .products { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
 @media (min-width: 1400px) { .products { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .price s { color: var(--muted); }

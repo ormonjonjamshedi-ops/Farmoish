@@ -1,6 +1,7 @@
 const shapes = {
   list: <path d="M8 4h8v3H8zM8 5.5H5V21h14V5.5h-3M8.5 12h7M8.5 16h5" />, plus: <path d="M12 5v14M5 12h14" />,
   box: <path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5zM3 7.5L12 12l9-4.5M12 12v9" />, search: <><circle cx="11" cy="11" r="7" /><path d="M16.5 16.5L21 21" /></>,
+  scan: <path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8.5v7M11 8.5v7M13.5 8.5v7M16.5 8.5v7" />,
   out: <path d="M14 4h5v16h-5M4 12h11M11 8l4 4-4 4" />, user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-9 16-9 16 0" /></>,
   shop: <path d="M4 12v8h16v-8M10 20v-5h4v5M5 4h14l2 5a3 3 0 0 1-6 0a3 3 0 0 1-6 0a3 3 0 0 1-6 0z" />,
   firm: <><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z" /><circle cx="7" cy="18" r="2" /><circle cx="17.5" cy="18" r="2" /></>,

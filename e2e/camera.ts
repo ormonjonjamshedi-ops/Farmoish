@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 import { chromium, expect, test as base, type Page } from '@playwright/test';
 import { prepareZXingModule, writeBarcode, type WriterOptions } from 'zxing-wasm/writer';
 
@@ -16,7 +17,8 @@ async function film(code?: Shown) {
     if (!image) throw new Error(error);
     box.composite([{ input: Buffer.from(await image.arrayBuffer()), gravity: 'centre' }]);
   }
-  const path = `.local/e2e-files/camera-${process.pid}-${Date.now()}.mjpeg`;
+  // Chrome finds the film only by its full path.
+  const path = resolve(`.local/e2e-files/camera-${process.pid}-${Date.now()}.mjpeg`);
   await mkdir('.local/e2e-files', { recursive: true });
   await writeFile(path, await box.jpeg().toBuffer());
   return path;
