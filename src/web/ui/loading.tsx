@@ -4,7 +4,7 @@ import { useText } from '../i18n/context';
 import { AppShell } from './app-shell';
 
 /** The shape of the page while its data is on the way. */
-export function Loading({ place }: { place: 'requests' | 'profile' | 'catalogue' }) {
+export function Loading({ place }: { place: 'requests' | 'profile' | 'catalogue' | 'firms' | 'basket' }) {
   const t = useText();
   return (
     <AppShell place={place} title={t[place]}>

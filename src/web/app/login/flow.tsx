@@ -30,7 +30,7 @@ export function LoginFlow() {
       const result = await callApi<Answer>('POST', '/auth/login', { phone: full, password, lang });
       if (!result.ok) return result;
       if (result.data.step === 'code') setWait(result.data.retryAfterSec);
-      else open(result.data.step === 'done' ? '/profile' : '/password');
+      else open(result.data.step === 'done' ? '/home' : '/password');
     });
   }
 

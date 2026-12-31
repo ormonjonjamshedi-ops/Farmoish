@@ -33,7 +33,7 @@ export function ForgotFlow() {
   }
   async function onPassword(body: { password: string; repeat: string }) {
     const result = await callApi('POST', '/auth/reset', { ...body, lang });
-    if (result.ok) return window.location.assign('/profile');
+    if (result.ok) return window.location.assign('/home');
     if (result.code !== 'P03') return result;
     // The code was given more than 15 minutes ago, so the number is asked for again.
     setRefusal(result);

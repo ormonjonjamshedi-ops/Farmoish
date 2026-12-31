@@ -11,7 +11,7 @@ export function FirstPassword() {
     <PasswordForm title={t.ownPassword} hint={t.ownPasswordHint} onPassword={async (body) => {
       const result = await callApi('POST', '/auth/password', body);
       if (!result.ok) return result;
-      window.location.assign('/profile');
+      window.location.assign('/home');
     }} />
   );
 }

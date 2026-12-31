@@ -13,7 +13,7 @@ export default async function Profile() {
   if (me.role === 'admin') redirect(homeOf(me));
   const t = ui[await currentLang()];
   return (
-    <AppShell place="profile" title={t.profile} firm={me.role === 'firm'}>
+    <AppShell place="profile" title={t.profile} role={me.role}>
       <div className="columns">
         <div className="stack">
           <WhoCard role={me.role} name={me.name} phone={me.phone} />

@@ -11,20 +11,21 @@ import { LangSwitch } from './lang-switch';
 import { Logo, Mark } from './parts';
 import { Failure, useSend } from './send';
 
-type Place = 'requests' | 'new-firm' | 'catalogue' | 'profile';
-/** `firm` adds the catalogue to the menu; the catalogue pages are the firm's own anyway. */
-interface Props { place: Place; title: string; back?: string; firm?: boolean; children: ReactNode }
+type Place = 'requests' | 'new-firm' | 'catalogue' | 'profile' | 'firms' | 'basket';
+/** `role` gives the profile page its menu; every other page says by `place` whose it is. */
+interface Props { place: Place; title: string; back?: string; role?: 'firm' | 'shop'; children: ReactNode }
 
 /** The frame of every screen inside an account: a side menu on the computer, a bottom bar on the phone. */
-export function AppShell({ place, title, back, firm, children }: Props) {
+export function AppShell({ place, title, back, role, children }: Props) {
   const t = useText();
   const lang = useLang();
   const { busy, failure, send } = useSend();
   const ready = useReady();
   const own: [Place, string, IconName, string][] = [['catalogue', '/catalogue', 'box', t.catalogue], ['profile', '/profile', 'user', t.profile]];
+  const shop: [Place, string, IconName, string][] = [['firms', '/firms', 'firm', t.firms], ['basket', '/basket', 'cart', t.basket], own[1]!];
   const items: [Place, string, IconName, string][] = place === 'requests' || place === 'new-firm'
     ? [['requests', '/admin/requests', 'list', t.requests], ['new-firm', '/admin/firms/new', 'plus', t.newFirm]]
-    : firm || place === 'catalogue' ? own : own.slice(1);
+    : role === 'shop' || place === 'firms' || place === 'basket' ? shop : role === 'firm' || place === 'catalogue' ? own : own.slice(1);
 
   const signOut = () => send(async () => {
     const result = await callApi('POST', '/auth/logout');

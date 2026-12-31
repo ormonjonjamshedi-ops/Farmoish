@@ -44,11 +44,13 @@ test('[003-AC5] a shop lands on the firms after the login, the first password an
   await expect(page.getByRole('heading', { name: 'Фирмаҳо' })).toBeVisible();
   await shot(page, '003-AC5');
   await button(page, 'Баромадан').click();
+  await expect(page).toHaveURL('/login');
   await login(page, shop.phone, OWN);
   await expect(page).toHaveURL('/firms');
   await page.getByRole('link', { name: 'Профил' }).click();
   await expect(page).toHaveURL('/profile');
   await button(page, 'Баромадан').click();
+  await expect(page).toHaveURL('/login');
   await page.goto('/forgot');
   await page.getByLabel('Рақами телефон').fill(shop.phone);
   await button(page, 'Фиристодани код').click();

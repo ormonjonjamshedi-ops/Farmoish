@@ -6,7 +6,7 @@ import { readApi, requireFirm } from '../../lib/server-api';
 import { AppShell } from '../../ui/app-shell';
 import { Icon } from '../../ui/icons';
 import { ProductCard } from '../../ui/product-card';
-import { Search } from './search';
+import { Search } from '../../ui/search';
 
 /** The firm's own products (AC1–AC5). */
 export default async function Catalogue({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
@@ -19,7 +19,7 @@ export default async function Catalogue({ searchParams }: { searchParams: Promis
   return (
     <AppShell place="catalogue" title={t.catalogue}>
       <div className="toolbar">
-        <Search key={q} asked={q} />
+        <Search key={q} asked={q} path="/catalogue" hint={t.searchHint} codes={{ api: '/products/by-code', open: '/catalogue' }} />
         <Link className="button primary" href="/catalogue/new"><Icon name="plus" size={20} />{t.addProduct}</Link>
       </div>
       {items.length === 0 ? (
