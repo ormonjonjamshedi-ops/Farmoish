@@ -1,14 +1,17 @@
-import { Body, Controller, Get, Inject, Put } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Put, Req, Res } from '@nestjs/common';
 import { asc, eq } from 'drizzle-orm';
-import { AllowTemporaryPassword, Session, SignedIn, type CurrentSession } from '../access/decorators.js';
+import type { Request, Response } from 'express';
+import { AllowTemporaryPassword, Firm, Session, SignedIn, type CurrentSession } from '../access/decorators.js';
 import type { Db } from '../db/database.js';
 import { accounts, files } from '../db/schema.js';
+import { readPicture } from '../files/upload.js';
 import { langFrom } from '../input.js';
 import { DB } from '../tokens.js';
+import { Logos } from './logo.js';
 
 @Controller('me')
 export class MeController {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(@Inject(DB) private readonly db: Db, @Inject(Logos) private readonly logos: Logos) {}
 
   @Get()
   @SignedIn()
@@ -16,6 +19,7 @@ export class MeController {
   async me(@Session() session: CurrentSession) {
     const [account] = await this.db.select().from(accounts).where(eq(accounts.id, session.accountId));
     const own = { role: account!.role, name: account!.name, phone: account!.phone, lang: account!.lang, mustSetPassword: account!.passwordIsTemporary };
+    if (account!.role === 'firm') return { ...own, logo: await this.logos.of(account!.id) };
     if (account!.role !== 'shop') return own;
     const attached = await this.db.select().from(files).where(eq(files.accountId, account!.id)).orderBy(asc(files.originalName));
     const view = (f: (typeof attached)[number]) => ({ id: f.id, mime: f.mime, name: f.originalName });
@@ -24,6 +28,12 @@ export class MeController {
       ...own, address: account!.address, lat: account!.lat, lng: account!.lng,
       documents: attached.filter((f) => f.kind === 'document').map(view), photo: photo ? view(photo) : null,
     };
+  }
+
+  @Put('logo')
+  @Firm()
+  async logo(@Session() session: CurrentSession, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
+    return this.logos.set(session.accountId, await readPicture(request, response, 'logo'));
   }
 
   @Put('lang')

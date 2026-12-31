@@ -10,6 +10,12 @@ const MONTHS: Record<Lang, string[]> = {
 // Tajikistan has one time zone and no summer time. Browsers do not know the Tajik names of the months.
 const inDushanbe = (time: Date) => new Date(time.getTime() + 5 * 3600_000);
 
+/** 2099-03-05 → 5 март 2099, without the year when it is this one. */
+export function showDay(day: string, lang: Lang) {
+  const [year, month, date] = day.split('-').map(Number) as [number, number, number];
+  return `${date} ${MONTHS[lang][month - 1]}${year === inDushanbe(new Date()).getUTCFullYear() ? '' : ` ${year}`}`;
+}
+
 /** 27 декабр, 09:14, with the year when it is not this one. */
 export function showDate(time: string, lang: Lang) {
   const date = inDushanbe(new Date(time));

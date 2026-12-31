@@ -215,3 +215,31 @@ a.file:hover { background: var(--soft-line); }
 .bone { height: 72px; border-radius: 22px; background: linear-gradient(90deg, #fff 30%, #eef0f7 50%, #fff 70%) 0 0 / 300% 100%; animation: bone 1.4s linear infinite; }
 @keyframes bone { from { background-position: 100% 0; } to { background-position: -50% 0; } }
 @media (prefers-reduced-motion: reduce) { .bone { animation: none; } }
+
+/* The catalogue */
+.find { display: flex; gap: 10px; }
+.find .input { flex: 1; min-width: 0; }
+.find .button { flex: none; padding: 0 16px; }
+.products { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.product { position: relative; display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; align-items: start; padding: 14px; border-radius: 22px; background: #fff; }
+.product .thumb { width: 88px; height: 88px; border-radius: 16px; object-fit: cover; background: #e9eef3; }
+.product .title { font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+a.title::after { content: ''; position: absolute; inset: 0; border-radius: 22px; }
+.product .title:focus-visible { outline: 0; } .product .title:focus-visible::after { outline: 3px solid #a99fff; }
+.product .about { display: grid; justify-items: start; gap: 4px; min-width: 0; }
+.price { font-size: 0.9375rem; overflow-wrap: anywhere; }
+.price b { font-weight: 700; }
+.tag.off-list { background: var(--soft-line); color: var(--muted); }
+.toolbar { display: grid; gap: 10px; align-items: start; }
+.price b, .price s { white-space: nowrap; }
+.product .text { margin: 0; font-size: 0.9375rem; white-space: pre-line; overflow-wrap: anywhere; }
+.logo-card .picture { max-height: 240px; object-fit: contain; }
+.busy { display: flex; align-items: center; gap: 8px; margin: 0; }
+.scanner { width: min(560px, calc(100vw - 32px)); margin: auto; padding: 16px; border: 0; border-radius: 22px; background: #fff; color: var(--ink); }
+.scanner[open] { display: grid; gap: 14px; }
+.scanner::backdrop { background: rgb(16 18 35 / 0.6); }
+.scanner video { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; background: var(--ink); }
+.scanner p { margin: 0; text-align: center; }
+@media (min-width: 900px) { .toolbar { grid-template-columns: minmax(0, 1fr) auto; } .products { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 1400px) { .products { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.price s { color: var(--muted); }

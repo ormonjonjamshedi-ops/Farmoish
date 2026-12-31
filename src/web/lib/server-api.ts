@@ -8,7 +8,7 @@ const API_URL = process.env.API_URL ?? 'http://127.0.0.1:3001';
 export interface FileView { id: string; mime: string; name: string }
 export interface Me {
   role: 'firm' | 'shop' | 'admin'; name: string; phone: string; mustSetPassword: boolean;
-  address?: string; lat?: number; lng?: number; documents?: FileView[]; photo?: FileView | null;
+  address?: string; lat?: number; lng?: number; documents?: FileView[]; photo?: FileView | null; logo?: { id: string } | null;
 }
 
 /** Asks the API as the person who opened the page. */
@@ -37,6 +37,12 @@ export async function currentAccount(): Promise<Me> {
 
 export async function requireAdmin() {
   if ((await currentAccount()).role !== 'admin') redirect('/no-access');
+}
+
+export async function requireFirm() {
+  const me = await currentAccount();
+  if (me.role !== 'firm') redirect('/no-access');
+  return me;
 }
 
 export const homeOf = (me: Me) => (me.role === 'admin' ? '/admin/requests' : '/profile');

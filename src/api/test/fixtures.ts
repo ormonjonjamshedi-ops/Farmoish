@@ -1,4 +1,5 @@
-import { accounts, files } from '../db/schema.js';
+import { randomUUID } from 'node:crypto';
+import { accounts, files, products } from '../db/schema.js';
 import type { TestApp } from './harness.js';
 
 let counter = 0;
@@ -18,4 +19,16 @@ export async function givenFile(t: TestApp, accountId: string, kind: 'document' 
     .values({ accountId, kind, mime: kind === 'photo' ? 'image/png' : 'application/pdf', bytes: 10, storedName, originalName: `${kind}.bin` })
     .returning();
   return file!;
+}
+
+/** A product with its photo, put straight into the database. */
+export async function givenProduct(t: TestApp, firmId: string, change: Partial<typeof products.$inferInsert> = {}) {
+  counter += 1;
+  const [photo] = await t.db.insert(files)
+    .values({ accountId: firmId, kind: 'product', mime: 'image/webp', bytes: 10, storedName: randomUUID(), smallName: randomUUID(), originalName: 'photo.webp' })
+    .returning();
+  const [product] = await t.db.insert(products).values({
+    firmId, formKey: randomUUID(), name: `Мол ${counter}`, photoId: photo!.id, piecePrice: 1000, createdAt: new Date(t.clock.now().getTime() + counter), ...change,
+  }).returning();
+  return product!;
 }

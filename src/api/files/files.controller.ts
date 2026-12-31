@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Param, Res, StreamableFile } from '@nestjs/common';
+import { Controller, Get, Inject, Param, Query, Res, StreamableFile } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import type { Response } from 'express';
 import { Session, SignedIn, type CurrentSession } from '../access/decorators.js';
@@ -15,11 +15,12 @@ export class FilesController {
 
   @Get(':id')
   @SignedIn()
-  async file(@Param('id') id: string, @Session() session: CurrentSession, @Res({ passthrough: true }) response: Response) {
+  async file(@Param('id') id: string, @Query('size') size: unknown, @Session() session: CurrentSession, @Res({ passthrough: true }) response: Response) {
     const [file] = UUID.test(id) ? await this.db.select().from(files).where(eq(files.id, id)) : [];
     // A file that does not exist and someone else's file are answered alike.
     if (!file || (session.role !== 'admin' && file.accountId !== session.accountId)) throw new ApiError(403, 'P26');
     response.set({ 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' });
-    return new StreamableFile(await this.store.read(file.storedName), { type: file.mime, disposition: 'inline' });
+    const name = size === 'small' && file.smallName ? file.smallName : file.storedName;
+    return new StreamableFile(await this.store.read(name), { type: file.mime, disposition: 'inline' });
   }
 }

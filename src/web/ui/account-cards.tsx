@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { useText } from '../i18n/context';
 import { showPhone } from '../lib/format';
@@ -52,4 +53,15 @@ export function ShopCards({ shop, tiles }: { shop: ShopView; tiles: string }) {
 export function PhotoCard({ photo }: { photo?: FileView | null }) {
   const t = useText();
   return <section className="card"><h2>{t.photo}</h2>{photo && <Photo id={photo.id} />}</section>;
+}
+
+/** An approved firm for the admin: its logo, if there is one, and the way to its catalogue (002-AC30). */
+export function FirmCard({ id, logo }: { id: string; logo?: { id: string } | null }) {
+  const t = useText();
+  return (
+    <section className="card logo-card">
+      {logo && <><h2>{t.logo}</h2><img className="picture" src={`/api/files/${logo.id}`} alt={t.logo} /></>}
+      <Link className="button plain" href={`/admin/firms/${id}/catalogue`}><Icon name="box" size={20} />{t.catalogue}</Link>
+    </section>
+  );
 }

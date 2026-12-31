@@ -1,6 +1,6 @@
 import type { MessageKey } from '@farmoish/contracts';
 
-export interface ApiFailure { ok: false; status: number; code: MessageKey; field?: string; retryAfterSec?: number; reason?: 'none' | 'ended' }
+export interface ApiFailure { ok: false; status: number; code: MessageKey; field?: string; retryAfterSec?: number; reason?: 'none' | 'ended'; params?: Record<string, string>; productId?: string }
 export type ApiResult<T> = { ok: true; data: T } | ApiFailure;
 
 /** Calls the API from the browser. Anything that is not the API's own answer is reported as P28. */

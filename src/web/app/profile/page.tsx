@@ -5,20 +5,21 @@ import { currentAccount, homeOf } from '../../lib/server-api';
 import { mapTiles } from '../../lib/tiles';
 import { PhotoCard, ShopCards, WhoCard } from '../../ui/account-cards';
 import { AppShell } from '../../ui/app-shell';
+import { LogoCard } from './logo';
 
-/** A firm sees its name and number (AC49), a shop also its documents, place and photo (AC48). */
+/** A firm sees its name, number (AC49) and logo (002-AC28), a shop also its documents, place and photo (AC48). */
 export default async function Profile() {
   const me = await currentAccount();
   if (me.role === 'admin') redirect(homeOf(me));
   const t = ui[await currentLang()];
   return (
-    <AppShell place="profile" title={t.profile}>
+    <AppShell place="profile" title={t.profile} firm={me.role === 'firm'}>
       <div className="columns">
         <div className="stack">
           <WhoCard role={me.role} name={me.name} phone={me.phone} />
           {me.role === 'shop' && <ShopCards shop={me} tiles={mapTiles()} />}
         </div>
-        {me.role === 'shop' && <PhotoCard photo={me.photo} />}
+        {me.role === 'shop' ? <PhotoCard photo={me.photo} /> : <LogoCard logo={me.logo} />}
       </div>
     </AppShell>
   );

@@ -7,6 +7,10 @@ export interface ErrorBody {
   field?: string;
   retryAfterSec?: number;
   reason?: 'none' | 'ended';
+  /** Values for the message's placeholders. */
+  params?: Record<string, string>;
+  /** The product that already has the code (П-29). */
+  productId?: string;
 }
 
 /** Every refusal names a message from the spec's table; the site shows the text (plan D12). */

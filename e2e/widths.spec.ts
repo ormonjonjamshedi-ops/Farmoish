@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { givenAccount, givenFile, lastCode, newPhone, signIn } from './fixtures.js';
+import { givenAccount, givenFile, givenProduct, lastCode, newPhone, signIn } from './fixtures.js';
 import { fakeTiles } from './helpers.js';
 
 const LONG = 'Ҷамъиятидорииномаҳдуд'.repeat(9);
@@ -11,7 +11,7 @@ async function fits(page: Page, name: string) {
     await page.setViewportSize({ width, height: 844 });
     const out = await page.evaluate(() => {
       const wide = document.documentElement.scrollWidth - window.innerWidth;
-      const sticking = [...document.querySelectorAll('.button, .tag, .status .name, .lang button, h1, h2, dd, .title, .content, .card, .board')]
+      const sticking = [...document.querySelectorAll('.button, .tag, .status .name, .lang button, h1, h2, dd, .title, .price, .text, .note, .error, .content, .card, .board')]
         .filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' && e.clientWidth > 0)
         .map((e) => `${e.className || e.tagName}: ${e.textContent!.slice(0, 40)}`);
       return { wide: Math.max(0, wide), sticking };
@@ -82,6 +82,32 @@ for (const lang of ['tg', 'ru'] as const) {
       await page.locator('.button.danger').click();
       await page.locator('.button.danger').click();
       await fits(page, 'rejection without a reason');
+    });
+
+    test(`[002-AC1] [002-AC31] the catalogue fits, also with a name of 100 characters, ${lang}`, async ({ page, context }) => {
+      const name = LONG.slice(0, 100);
+      const firm = await givenAccount({ lang, role: 'firm', name: LONG });
+      const most = { name, code: 'W'.repeat(50), description: LONG, boxPrice: 99_999_999, piecesPerBox: 10_000, piecePrice: 99_999_999, discountPrice: 99_999_998, discountUntil: '2099-09-30', hidden: true };
+      const product = await givenProduct(firm.id, most);
+      await givenProduct(firm.id, { ...most, code: null, hidden: false });
+      await signIn(context, firm.id);
+      for (const path of ['/catalogue', '/catalogue?q=zzz', '/catalogue/new', `/catalogue/${product.id}`, '/profile']) {
+        await page.goto(path);
+        await expect(page.locator('.bone')).toHaveCount(0);
+        await fits(page, path);
+      }
+      await page.goto('/catalogue/new');
+      await page.locator('form button[type=submit]').click();
+      await expect(page.locator('.error').first()).toBeVisible();
+      await fits(page, 'product form with mistakes');
+      await page.goto(`/catalogue/${product.id}`);
+      await page.locator('.button.danger').last().click();
+      await fits(page, 'the question before deleting');
+      await signIn(context, (await givenAccount({ role: 'admin' })).id);
+      for (const path of [`/admin/requests/${firm.id}`, `/admin/firms/${firm.id}/catalogue`]) {
+        await page.goto(path);
+        await fits(page, path);
+      }
     });
   });
 }

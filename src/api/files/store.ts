@@ -27,3 +27,9 @@ export function diskStore(dir: string): FileStore {
     remove: async (name) => rm(path(name), { force: true }),
   };
 }
+
+/**
+ * Removes pictures nothing points to any more, after the change is kept. A picture that cannot be removed is left:
+ * nobody can reach it (plan D13), and the change itself has worked.
+ */
+export const removeUnused = async (store: FileStore, names: string[]) => { await Promise.allSettled(names.map((name) => store.remove(name))); };
