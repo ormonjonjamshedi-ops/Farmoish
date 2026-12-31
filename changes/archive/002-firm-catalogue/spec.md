@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 size: L
 branch: work/2026-12-30-002-firm-catalogue
 created: 2026-12-30
