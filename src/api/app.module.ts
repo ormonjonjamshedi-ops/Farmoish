@@ -22,6 +22,7 @@ import { RegisterService } from './register/register.service.js';
 import { Tickets } from './register/tickets.js';
 import { ShopController } from './shop/shop.controller.js';
 import { ShopFirms } from './shop/firms.js';
+import { Baskets } from './shop/basket.js';
 import type { Config } from './config.js';
 import type { Db } from './db/database.js';
 import { FilesController } from './files/files.controller.js';
@@ -59,6 +60,7 @@ export class AppModule {
         Logos,
         ProductsService,
         ShopFirms,
+        Baskets,
       ],
     };
   }

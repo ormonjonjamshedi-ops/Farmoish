@@ -43,6 +43,8 @@ describe('adding to the basket', () => {
     await b.add(one.id, { quantity: 2 });
     const both = await Promise.all([b.add(one.id, { quantity: 3 }), b.add(one.id, { quantity: 4 })]);
     expect(both.map((r) => r.status)).toEqual([201, 201]);
+    // The clock is pretended: without this both lines are of one moment and have no order.
+    t.clock.advance(1000);
     await b.add(one.id, { unit: 'box', quantity: 5, seenPrice: 12000, seenPieces: 6 });
     expect((await b.stored()).map((l) => [l.unit, l.quantity, l.seenPieces])).toEqual([['piece', 9, null], ['box', 5, 6]]);
   });

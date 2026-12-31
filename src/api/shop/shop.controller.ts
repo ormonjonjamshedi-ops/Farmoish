@@ -1,12 +1,13 @@
-import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Query } from '@nestjs/common';
 import { Session, Shop, type CurrentSession } from '../access/decorators.js';
+import { Baskets } from './basket.js';
 import { ShopFirms } from './firms.js';
 
 /** Everything a shop reads and does with the catalogue. Every route is for shops only (ADR-0009). */
 @Controller('shop')
 @Shop()
 export class ShopController {
-  constructor(@Inject(ShopFirms) private readonly firms: ShopFirms) {}
+  constructor(@Inject(ShopFirms) private readonly firms: ShopFirms, @Inject(Baskets) private readonly baskets: Baskets) {}
 
   @Get('firms')
   list(@Query('q') q: unknown) {
@@ -26,5 +27,10 @@ export class ShopController {
   @Get('products/:id')
   product(@Session() session: CurrentSession, @Param('id') id: string) {
     return this.firms.product(session.accountId, id);
+  }
+
+  @Post('lines')
+  add(@Session() session: CurrentSession, @Body() body: unknown) {
+    return this.baskets.add(session.accountId, body);
   }
 }
