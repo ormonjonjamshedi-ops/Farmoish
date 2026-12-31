@@ -73,7 +73,7 @@ Modify: messages, schema, access mark and guard, files controller, menu, product
 ## Tasks
 API tests are in `src/api/test/`, browser tests in `e2e/`.
 
-- [ ] T1 — Contracts: messages П-40 … П-47 in tg and ru, units, quantity, price of a unit, shop views · AC: 003-AC18, 003-AC36 · files: src/contracts/messages.ts, src/contracts/messages.test.ts, src/contracts/shop.ts, src/contracts/shop.test.ts, src/contracts/index.ts
+- [x] T1 — Contracts: messages П-40 … П-47 in tg and ru, units, quantity, price of a unit, shop views · AC: 003-AC18, 003-AC36 · files: src/contracts/messages.ts, src/contracts/messages.test.ts, src/contracts/shop.ts, src/contracts/shop.test.ts, src/contracts/index.ts
 - [ ] T2 — Tables and migration, `@Shop()` access mark, test helpers · AC: 003-AC32 · files: src/api/db/schema.ts, src/api/db/migrations/, src/api/access/decorators.ts, src/api/access/access.guard.ts, src/api/test/routes.ts, src/api/test/access.test.ts, src/api/test/fixtures.ts
 - [ ] T3 — Firms and visible products for a shop: list, alphabet, search, find by code, one product · AC: 003-AC1, 003-AC2, 003-AC4, 003-AC6, 003-AC7, 003-AC8, 003-AC9, 003-AC10, 003-AC11, 003-AC12, 003-AC14, 003-AC35 · files: src/api/shop/visible.ts, src/api/shop/firms.ts, src/api/shop/shop.controller.ts, src/api/products/view.ts, src/api/app.module.ts, src/api/test/shop-catalogue.test.ts
 - [ ] T4 — Pictures of visible products and logos of approved firms open for shops, all others stay closed · AC: 003-AC34 · files: src/api/files/files.controller.ts, src/api/shop/visible.ts, src/api/test/shop-files.test.ts, src/api/test/pictures.test.ts, src/api/test/logo.test.ts, src/api/test/must-not.test.ts
