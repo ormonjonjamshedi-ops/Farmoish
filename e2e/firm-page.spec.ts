@@ -5,7 +5,7 @@ import { button, sees, shot, text } from './helpers.js';
 
 const SCAN = 'Скан кардани код';
 const titles = (page: Page) => page.locator('.product .title');
-const find = async (page: Page, q: string) => { await page.getByRole('searchbox').fill(q); await button(page, 'Ҷустуҷӯ').click(); };
+const find = async (page: Page, q: string) => { await page.getByRole('searchbox').fill(q); await button(page, 'Ҷустуҷӯ').click(); await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(q); };
 
 plain('[003-AC6] [003-AC7] logo, name, phone and the visible products with their prices, newest first', async ({ page, context }) => {
   const firm = await givenAccount({ role: 'firm', name: 'Орди Ҳисор' });
