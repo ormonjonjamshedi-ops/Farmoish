@@ -94,3 +94,22 @@ export async function givenProduct(firmId: string, change: Partial<GivenProduct>
     [firmId, randomUUID(), p.name, p.description, p.code, file.rows[0]!.id, p.boxPrice, p.piecesPerBox, p.piecePrice, p.discountPrice, p.discountUntil, p.hidden, p.minutesAgo]);
   return { ...p, id: rows[0]!.id, photoId: file.rows[0]!.id };
 }
+
+/** A firm's logo, put straight into the database. */
+export async function givenLogo(firmId: string) {
+  const stored = randomUUID();
+  await mkdir('.local/e2e-files', { recursive: true });
+  await copyFile('e2e/files/shop.jpg', `.local/e2e-files/${stored}`);
+  const { rows } = await db.query<{ id: string }>(
+    `insert into files (account_id, kind, mime, bytes, stored_name, small_name, original_name) values ($1,'logo','image/webp',10,$2,$2,'logo.webp') returning id`, [firmId, stored]);
+  return rows[0]!.id;
+}
+
+/** A line of a shop's basket, put straight into the database. */
+export async function givenLine(shopId: string, firmId: string, product: { id: string; name: string }, change: { unit?: 'box' | 'piece'; quantity?: number; seenPrice?: number; seenPieces?: number | null } = {}) {
+  const l = { unit: 'piece', quantity: 1, seenPrice: 1250, seenPieces: null, ...change };
+  const { rows } = await db.query<{ id: string }>(
+    `insert into basket_lines (shop_id, firm_id, product_id, unit, quantity, seen_price, seen_pieces, name, created_at) values ($1,$2,$3,$4,$5,$6,$7,$8,now()) returning id`,
+    [shopId, firmId, product.id, l.unit, l.quantity, l.seenPrice, l.seenPieces, product.name]);
+  return rows[0]!.id;
+}
