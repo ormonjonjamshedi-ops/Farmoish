@@ -11,7 +11,7 @@ export const shot = async (page: Page, ac: string, name = '') => {
   // The page may have arrived while its waiting screen still stands in front of it.
   await expect(page.locator('.bone')).toHaveCount(0);
   // On a picture of the whole page the phone's bottom bar belongs at the end, not over the middle.
-  await page.screenshot({ path: `${folder(ac)}/${ac}${name}.png`, fullPage: true, style: '@media (max-width: 899px) { .nav { position: absolute !important } }' });
+  await page.screenshot({ path: `${folder(ac)}/${ac}${name}.png`, fullPage: true, style: '@media (max-width: 899px) { .board { display: flex; flex-direction: column } .nav { position: static !important; order: 1 } .app { padding-bottom: 0 !important } }' });
 };
 
 export const text = (key: MessageKey, lang: Lang = 'tg'): string => messages[key][lang];

@@ -28,6 +28,7 @@ plain('[003-AC6] [003-AC7] logo, name, phone and the visible products with their
   await expect(discounted).toContainText('6 штук');
   await expect(discounted).toContainText('5 март 2099');
   await shot(page, '003-AC6');
+  await shot(page, '003-AC7', '-list');
 });
 
 plain('[003-AC8] a firm without visible products shows itself and P14', async ({ page, context }) => {

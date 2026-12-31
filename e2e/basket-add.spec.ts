@@ -55,6 +55,7 @@ test('[003-AC7] [003-AC16] one price: its unit is chosen, the discount is shown'
   await expect(page.getByRole('main')).toContainText('99,00 сомонӣ');
   await expect(page.getByRole('main')).toContainText('5 март 2099');
   await shot(page, '003-AC16');
+  await shot(page, '003-AC7', '-product');
   await add(page);
   await added(page);
   expect(await lines(shop.id)).toEqual([{ unit: 'box', quantity: 1 }]);
@@ -88,6 +89,7 @@ test('[003-AC19] a double tap adds once, the next tap adds again', async ({ page
   expect(await lines(shop.id)).toEqual([{ unit: 'piece', quantity: 2 }]);
   await add(page);
   await expect(page.getByText('Дар корзина: 4 штук')).toBeVisible();
+  await shot(page, '003-AC19');
 });
 
 test('[003-AC14] [003-AC20] a product hidden meanwhile is P41, its link afterwards P31', async ({ page, context }) => {
