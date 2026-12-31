@@ -261,3 +261,30 @@ a.title::after { content: ''; position: absolute; inset: 0; border-radius: 22px;
 .line-actions { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .line-actions .sum { white-space: nowrap; font-size: 1.0625rem; }
 .total { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 1.125rem; }
+
+/* A shop's pages have their own colours: violet, pink, orange (the owner's wish of 2026-12-31).
+   White text stands only on --glow, where its contrast is at least 4.5; the orange end is decoration. */
+.for-shop {
+  --main: #c3256f; --main-dark: #9c1d6b; --ground: #fdf5f9; --soft-line: #f6e4ee; --blue-tint: #fde6f1; --blue-ink: #8a1a63;
+  --glow: linear-gradient(100deg, #7a2fb5, #b0288c 55%, #d4236a); --sunset: linear-gradient(110deg, #7a2fb5, #d4236a 55%, #f58529);
+  background: var(--ground);
+}
+.for-shop :focus-visible { outline-color: #d58ac0; }
+.for-shop .app-top { background: var(--sunset); color: #fff; }
+.for-shop .app-top .mark { color: #fff; }
+.for-shop .app-top .mark path:last-child { fill: #b0288c; }
+.for-shop .nav [aria-current] { color: var(--blue-ink); }
+.for-shop .nav [aria-current] .spot, .for-shop .nav [aria-current]:hover .spot { background: var(--glow); }
+.for-shop .button.primary:not(.off) { border: 0; background: var(--glow); box-shadow: 0 8px 20px rgb(195 37 111 / 0.28); }
+.for-shop .button.primary:not(.off):hover { background: linear-gradient(100deg, #6a279e, #9c1d6b 55%, #b91d5c); }
+.for-shop .choice:has(:checked) { background: #fff0f7; }
+.for-shop .info.note, .for-shop .tile.info { background: var(--blue-tint); color: var(--blue-ink); }
+.for-shop .stepper .button { color: var(--main); }
+.for-shop .total { background: var(--glow); color: #fff; }
+/* A firm's logo stands in a ring. */
+.for-shop .firm-row .thumb, .for-shop .firm-head .thumb { padding: 3px; border: 3px solid transparent; border-radius: 50%; background: linear-gradient(#fff, #fff) padding-box, var(--sunset) border-box; color: var(--main); }
+.firm-head { justify-content: flex-start; }
+@media (min-width: 900px) {
+  .for-shop { background: var(--sunset); }
+  .for-shop > .bg { display: none; }
+}

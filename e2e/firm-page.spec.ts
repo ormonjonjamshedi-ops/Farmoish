@@ -8,17 +8,17 @@ const titles = (page: Page) => page.locator('.product .title');
 const find = async (page: Page, q: string) => { await page.getByRole('searchbox').fill(q); await button(page, 'Ҷустуҷӯ').click(); await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(q); };
 
 plain('[003-AC6] [003-AC7] logo, name, phone and the visible products with their prices, newest first', async ({ page, context }) => {
-  const firm = await givenAccount({ role: 'firm', name: 'Орди Ҳисор' });
+  const firm = await givenAccount({ role: 'firm', name: 'Орди Норак' });
   const logo = await givenLogo(firm.id);
   await givenProduct(firm.id, { name: 'Кӯҳна', minutesAgo: 5 });
   await givenProduct(firm.id, { name: 'Пинҳон', hidden: true });
   await givenProduct(firm.id, { name: 'Равған', boxPrice: 12000, piecesPerBox: 6, piecePrice: null, discountPrice: 9900, discountUntil: '2099-03-05' });
   await givenSignedIn(context);
   await page.goto('/firms');
-  await find(page, 'Орди Ҳисор');
-  await page.getByRole('link', { name: 'Орди Ҳисор' }).first().click();
+  await find(page, 'Орди Норак');
+  await page.getByRole('link', { name: 'Орди Норак' }).first().click();
   await expect(page).toHaveURL(`/firms/${firm.id}`);
-  await expect(page.getByRole('heading', { name: 'Орди Ҳисор' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Орди Норак' })).toBeVisible();
   await expect(page.locator(`img[src*="${logo}"]`)).toBeVisible();
   await expect(page.locator(`a[href="tel:+992${firm.phone}"]`)).toBeVisible();
   await expect(titles(page)).toHaveText(['Равған', 'Кӯҳна']);

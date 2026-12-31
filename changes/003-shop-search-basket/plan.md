@@ -143,3 +143,4 @@ API tests are in `src/api/test/`, browser tests in `e2e/`.
 
 ## Log
 - 2026-12-31 — created.
+- 2026-12-31 — T12 stop: the owner saw the firms, a firm, a product and a basket at 390 and 1440 px and asked for changes: "make the shop's pages in Instagram colours". Done as a theme of the shop's pages only (`.for-shop` in globals.css, set by app-shell.tsx); the firm's and the admin's pages stay blue. Waiting for the owner's OK before T13.

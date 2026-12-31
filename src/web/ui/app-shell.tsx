@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useLang, useText } from '../i18n/context';
 import { callApi } from '../lib/api';
 import { Waves } from './art';
@@ -15,6 +15,9 @@ type Place = 'requests' | 'new-firm' | 'catalogue' | 'profile' | 'firms' | 'bask
 /** `role` gives the profile page its menu; every other page says by `place` whose it is. */
 interface Props { place: Place; title: string; back?: string; role?: 'firm' | 'shop'; children: ReactNode }
 
+/** Whose pages this browser tab shows: the waiting screen of the profile cannot ask, it takes the last answer. */
+export const seen: { role?: 'firm' | 'shop' } = {};
+
 /** The frame of every screen inside an account: a side menu on the computer, a bottom bar on the phone. */
 export function AppShell({ place, title, back, role, children }: Props) {
   const t = useText();
@@ -27,6 +30,10 @@ export function AppShell({ place, title, back, role, children }: Props) {
     ? [['requests', '/admin/requests', 'list', t.requests], ['new-firm', '/admin/firms/new', 'plus', t.newFirm]]
     : role === 'shop' || place === 'firms' || place === 'basket' ? shop : role === 'firm' || place === 'catalogue' ? own : own.slice(1);
 
+  const forShop = items === shop;
+  const forFirm = items === own;
+  useEffect(() => { if (forShop || forFirm) seen.role = forShop ? 'shop' : 'firm'; }, [forShop, forFirm]);
+
   const signOut = () => send(async () => {
     const result = await callApi('POST', '/auth/logout');
     // An ended session is signed out already.
@@ -36,7 +43,7 @@ export function AppShell({ place, title, back, role, children }: Props) {
   });
 
   return (
-    <div className="app">
+    <div className={forShop ? 'app for-shop' : 'app'}>
       <Waves />
       <header className="app-top"><Logo /><LangSwitch lang={lang} /></header>
       <div className="board">
