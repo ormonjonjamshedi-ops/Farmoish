@@ -1,5 +1,5 @@
 ---
-status: review
+status: done
 change: "002"
 ---
 
@@ -15,10 +15,10 @@ change: "002"
 | 002-AC1 | ✅ | тести `[002-AC1]` дар `product-list.test.ts`, `catalogue-safety.spec.ts`, `catalogue.spec.ts`, `widths.spec.ts`; [002-AC1-computer.png](evidence/002-AC1-computer.png) [002-AC1.png](evidence/002-AC1.png) |
 | 002-AC2 | ✅ | тести `[002-AC2]` дар `catalogue.spec.ts`; [002-AC2.png](evidence/002-AC2.png) |
 | 002-AC3 | ✅ | тести `[002-AC3]` дар `product-list.test.ts`, `catalogue.spec.ts`; [002-AC3.png](evidence/002-AC3.png) |
-| 002-AC4 | ⚠️ | тести `[002-AC4]` дар `product-list.test.ts`, `scan.spec.ts`; [002-AC4.png](evidence/002-AC4.png); скан танҳо бо камераи сохтаи Chrome санҷида шуд, на бо телефон ва қуттии ҳақиқӣ |
+| 002-AC4 | ✅ | тести `[002-AC4]` дар `product-list.test.ts`, `scan.spec.ts`; [002-AC4.png](evidence/002-AC4.png); скан бо камераи сохтаи Chrome санҷида шуд, телефони ҳақиқӣ не — қабули соҳиби лоиҳа 2026-12-31 |
 | 002-AC5 | ✅ | тести `[002-AC5]` дар `product-list.test.ts`, `catalogue.spec.ts`, `scan.spec.ts`; [002-AC5-scan.png](evidence/002-AC5-scan.png) [002-AC5.png](evidence/002-AC5.png) |
 | 002-AC6 | ✅ | тести `[002-AC6]` дар `product-add.test.ts`, `product-form.spec.ts`; [002-AC6-form-computer.png](evidence/002-AC6-form-computer.png) [002-AC6-form.png](evidence/002-AC6-form.png) |
-| 002-AC7 | ⚠️ | тести `[002-AC7]` дар `catalogue-safety.spec.ts`, `scan.spec.ts`; [002-AC7-camera.png](evidence/002-AC7-camera.png) [002-AC7.png](evidence/002-AC7.png); скан танҳо бо камераи сохтаи Chrome санҷида шуд, на бо телефон ва қуттии ҳақиқӣ |
+| 002-AC7 | ✅ | тести `[002-AC7]` дар `catalogue-safety.spec.ts`, `scan.spec.ts`; [002-AC7-camera.png](evidence/002-AC7-camera.png) [002-AC7.png](evidence/002-AC7.png); скан бо камераи сохтаи Chrome санҷида шуд, телефони ҳақиқӣ не — қабули соҳиби лоиҳа 2026-12-31 |
 | 002-AC8 | ✅ | тести `[002-AC8]` дар `scan.spec.ts`; [002-AC8-list.png](evidence/002-AC8-list.png) [002-AC8.png](evidence/002-AC8.png) |
 | 002-AC9 | ✅ | тести `[002-AC9]` дар `admin-catalogue.test.ts`, `product-edit.test.ts`, `product-page.spec.ts`; [002-AC9-computer.png](evidence/002-AC9-computer.png) [002-AC9.png](evidence/002-AC9.png) |
 | 002-AC10 | ✅ | тести `[002-AC10]` дар `product-add.test.ts`, `product.test.ts`, `product-form.spec.ts`; [002-AC10.png](evidence/002-AC10.png) |
@@ -28,7 +28,7 @@ change: "002"
 | 002-AC14 | ✅ | тести `[002-AC14]` дар `product-add.test.ts`, `product.test.ts`, `product-form.spec.ts`; [002-AC14.png](evidence/002-AC14.png) |
 | 002-AC15 | ✅ | тести `[002-AC15]` дар `must-not.test.ts`, `product-add.test.ts`, `product-edit.test.ts`, `product-form.spec.ts`; [002-AC15.png](evidence/002-AC15.png) |
 | 002-AC16 | ✅ | тести `[002-AC16]` дар `product-add.test.ts`, `product.test.ts`, `product-form.spec.ts`; [002-AC16.png](evidence/002-AC16.png) |
-| 002-AC17 | ⚠️ | тести `[002-AC17]` дар `product-add.test.ts`, `product-edit.test.ts`, `product-form.spec.ts`, `product-page.spec.ts`; [002-AC17.png](evidence/002-AC17.png); баъди ҳамаи хатоҳо маълумот мемонад, вале агар даромад (30 рӯз) тамом шуда бошад, саҳифаи даромад кушода мешавад ва форма гум мешавад; ин бо 001-AC52 мухолиф аст, қарори соҳиб лозим |
+| 002-AC17 | ✅ | тести `[002-AC17]` дар `product-add.test.ts`, `product-edit.test.ts`, `product-form.spec.ts`, `product-page.spec.ts`; [002-AC17.png](evidence/002-AC17.png); истисно: агар даромад тамом шуда бошад, 001-AC52 пеш меистад ва форма намемонад — қабули соҳиби лоиҳа 2026-12-31 |
 | 002-AC18 | ✅ | тести `[002-AC18]` дар `product-add.test.ts`, `discount.spec.ts`; [002-AC18-form.png](evidence/002-AC18-form.png) [002-AC18.png](evidence/002-AC18.png) |
 | 002-AC19 | ✅ | тести `[002-AC19]` дар `product-list.test.ts`, `product.test.ts`, `discount.spec.ts`; [002-AC19.png](evidence/002-AC19.png) |
 | 002-AC20 | ✅ | тести `[002-AC20]` дар `product-edit.test.ts`, `discount.spec.ts`; [002-AC20.png](evidence/002-AC20.png) |
@@ -82,8 +82,11 @@ change: "002"
 - ↔ [002-AC34] [002-AC35] ва тестҳои T16: пеш аз код гузаштанд, чунки қоидаҳои қисмҳои пешина онҳоро аллакай мепӯшонданд.
 
 ## Not done
-- AC4, AC7: скан дар телефон ва қуттии ҳақиқӣ санҷида нашуд; барои камера дар телефон HTTPS лозим аст.
-- AC17: ҳолати тамом шудани даромад, қарори соҳиб лозим.
+- nothing
+
+## Қарорҳои соҳиби лоиҳа (2026-12-31)
+- AC4, AC7: далел бо камераи сохта қабул шуд. Пеш аз кушодани сайт, вақте HTTPS мешавад, 10–20 қуттии ҳақиқӣ бо телефон скан карда мешавад.
+- AC17: агар даромад ҳангоми пур кардани форма тамом шавад, даромади нав талаб мешавад ва маълумоти форма намемонад.
 
 ## Unsure about
 - Коди UPC-E дароз карда хонда мешавад ва бо 8 рақами дастӣ навишта мувофиқ намеояд.
