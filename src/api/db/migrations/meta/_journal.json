@@ -15,6 +15,13 @@
       "when": 1798646205526,
       "tag": "0001_nebulous_gravity",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798715908821,
+      "tag": "0002_large_hannibal_king",
+      "breakpoints": true
     }
   ]
 }

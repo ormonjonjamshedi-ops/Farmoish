@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { accounts, files, loginAttempts, phoneCodes, sessions, tickets } from '../db/schema.js';
 import { saveAdmin } from '../auth/admin-account.js';
 import { cookieOf, listRoutes, startApp, type TestApp } from './harness.js';
+import { basketOf } from './basket-kit.js';
 import { addProduct, editProduct } from './product-kit.js';
 
 let t: TestApp;
@@ -88,6 +89,48 @@ describe('Must NOT', () => {
     answers.push(JSON.stringify(same.body));
     for (const secret of ['махфӣ', id, photoId]) expect(answers.join('\n')).not.toContain(secret);
     expect((await t.request('GET', `/api/products/${id}`, { cookie: firm.cookie })).body).toMatchObject({ name: 'Чойи махфӣ', hidden: false });
+  });
+
+  it('[003-AC32] [003-AC33] nobody but the shop itself gets a firm list, a price or a basket, on any shop route', async () => {
+    const { firm, product, add, stored } = await basketOf(t);
+    const { id } = await product({ name: 'Чойи махфӣ' });
+    await add(id);
+    const [line] = await stored();
+    const routes = listRoutes(t.app).filter((route) => route.shopOnly);
+    expect(routes.length).toBeGreaterThanOrEqual(9);
+    const cookies = [undefined, (await t.signIn({ role: 'firm' })).cookie, (await t.signIn({ role: 'admin' })).cookie];
+    for (const route of routes) {
+      const own = route.path.includes('/lines/') ? line!.id : route.path.includes('/products/') ? id : firm.id;
+      const path = route.path.replace(/:\w+/g, own);
+      for (const cookie of cookies) {
+        const reply = await t.request(route.method as 'GET', path, { cookie, body: route.method === 'GET' ? undefined : { quantity: 9 } });
+        expect([401, 403], `${route.method} ${path}`).toContain(reply.status);
+        expect(reply.body.code).toBe('P26');
+        expect(JSON.stringify(reply.body)).not.toMatch(/махфӣ|Суғд/);
+      }
+    }
+    // Another shop gets its own, empty baskets, never this one.
+    const other = (await t.signIn({ role: 'shop' })).cookie;
+    expect((await t.request('GET', '/api/shop/baskets', { cookie: other })).body).toEqual({ items: [] });
+    expect((await t.request('GET', `/api/shop/baskets/${firm.id}`, { cookie: other })).body).toMatchObject({ lines: [], total: 0 });
+    expect(await stored()).toEqual([line]);
+  });
+
+  it('[003-AC12] [003-AC23] a shop learns only name, logo and phone of a firm, nothing of a hidden product, and its sent price never counts', async () => {
+    const { firm, call, product, add } = await basketOf(t);
+    const { id } = await product({ name: 'Чойи сабз', piecePrice: 1250 });
+    const hidden = await product({ name: 'Чойи махфӣ', code: '4600', hidden: true });
+    expect((await add(id, { quantity: 2, seenPrice: 1, price: 1, sum: 1 })).status).toBe(201);
+    const page = (await call('GET', `/firms/${firm.id}`)).body;
+    expect(Object.keys(page.firm).sort()).toEqual(['id', 'logoId', 'name', 'phone']);
+    const list = (await call('GET', '/firms')).body;
+    const one = (await call('GET', `/products/${id}`)).body;
+    const basket = (await call('GET', `/baskets/${firm.id}`)).body;
+    for (const seen of [...list.items, one.firm, basket.firm]) expect(Object.keys(seen).sort()).toEqual(['id', 'logoId', 'name']);
+    expect(basket.total).toBe(2500);
+    const answers = JSON.stringify([page, list, one, basket, (await call('GET', `/firms/${firm.id}?q=4600`)).body, (await call('GET', `/firms/${firm.id}/by-code?code=4600`)).body, (await call('GET', `/products/${hidden.id}`)).body]);
+    expect(answers).not.toMatch(/махфӣ|hidden|size|sms/i);
+    expect(answers).not.toContain(hidden.id);
   });
 
   it('[001-AC58] nobody becomes an admin through the site', async () => {

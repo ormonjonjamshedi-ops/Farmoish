@@ -243,3 +243,52 @@ a.title::after { content: ''; position: absolute; inset: 0; border-radius: 22px;
 @media (min-width: 900px) { .toolbar { grid-template-columns: minmax(0, 1fr) auto; } .products { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
 @media (min-width: 1400px) { .products { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .price s { color: var(--muted); }
+
+/* The shop: firms, a product, the basket */
+.post .text { white-space: pre-line; overflow-wrap: anywhere; }
+.stepper { display: flex; align-items: center; gap: 10px; }
+.stepper .input { flex: 1; min-width: 0; }
+.stepper .input input { width: 100%; text-align: center; }
+.stepper .button { flex: none; width: 54px; padding: 0; }
+.product.line { grid-template-columns: 72px minmax(0, 1fr); }
+.line .thumb { width: 72px; height: 72px; }
+.line-actions { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.line-actions .sum { white-space: nowrap; font-size: 1.0625rem; }
+.total { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 1.125rem; }
+
+/* Shown the way photo networks show things (the owner's wish of 2026-12-31): round logos, a profile, a grid of photos, a post. */
+.ring { display: grid; place-items: center; flex: none; width: 64px; height: 64px; padding: 3px; border: 3px solid transparent; border-radius: 50%; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, var(--main), #6fa3ff) border-box; color: var(--main); overflow: hidden; }
+img.ring { object-fit: contain; }
+.product.firm-row { align-items: center; grid-template-columns: 64px minmax(0, 1fr); }
+.circles { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 20px 8px; padding: 18px 8px; border-radius: 22px; background: #fff; }
+.product.firm-circle { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; padding: 0; background: none; text-align: center; }
+.firm-circle .ring { width: 84px; height: 84px; }
+.firm-circle .title { display: -webkit-box; max-width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 0.875rem; line-height: 1.25; }
+.firm-head { display: flex; align-items: center; gap: 18px; }
+.firm-head .ring { width: 92px; height: 92px; }
+.firm-head .stack { justify-items: start; }
+.posts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; margin: 0 -16px; }
+.posts .product { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; padding: 0; border-radius: 0; overflow: hidden; }
+.posts .thumb { width: 100%; height: auto; aspect-ratio: 1; border-radius: 0; }
+.posts .about { padding: 10px 12px 16px; }
+.posts .price { font-size: 0.875rem; }
+.posts .tag { white-space: normal; padding: 4px 8px; font-size: 0.8125rem; }
+.posts a.title::after { border-radius: 0; }
+.post { gap: 0; padding: 0; overflow: hidden; }
+.post-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+.post-head .ring { width: 44px; height: 44px; padding: 2px; border-width: 2px; }
+.post-head span:last-child { min-width: 0; }
+.post .picture { aspect-ratio: 1; max-height: 560px; border-radius: 0; object-fit: contain; }
+.post .about { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 10px; padding: 16px; }
+@media (max-width: 899px) { .post { margin: 0 -16px; border-radius: 0; } }
+@media (min-width: 900px) {
+  .circles { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); padding: 28px 16px; }
+  .firm-circle .ring { width: 104px; height: 104px; } .firm-circle .title { font-size: 1rem; }
+  .firm-head .ring { width: 120px; height: 120px; }
+  .post .picture { max-height: 420px; }
+  .posts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+  .posts .product { border-radius: 16px; } .posts a.title::after { border-radius: 16px; }
+}
+@media (min-width: 1200px) { .posts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.post .tag { white-space: normal; }
+@media (min-width: 900px) and (max-width: 1199px) { .columns:has(> .post) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

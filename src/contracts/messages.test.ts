@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { messages, formatMessage, type MessageKey } from './messages.js';
 
-const keys = Array.from({ length: 39 }, (_, i) => `P${String(i + 1).padStart(2, '0')}`) as MessageKey[];
+const keys = Array.from({ length: 47 }, (_, i) => `P${String(i + 1).padStart(2, '0')}`) as MessageKey[];
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe('messages', () => {
@@ -12,6 +12,13 @@ describe('messages', () => {
       expect(messages[key].ru.trim(), key).not.toBe('');
       expect(placeholders(messages[key].ru), key).toEqual(placeholders(messages[key].tg));
     }
+  });
+
+  it('[003-AC18] the messages of the basket name their values', () => {
+    expect(placeholders(messages.P42.tg)).toEqual(['price']);
+    expect(placeholders(messages.P45.tg)).toEqual(['new', 'old']);
+    expect(placeholders(messages.P47.tg)).toEqual(['count']);
+    expect(formatMessage('P46', 'tg')).toBe('Коробка ё штукро интихоб кунед');
   });
 
   it('[001-AC3] placeholders are filled in the chosen language', () => {

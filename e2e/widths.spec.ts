@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { givenAccount, givenFile, givenProduct, lastCode, newPhone, signIn } from './fixtures.js';
+import { givenAccount, givenFile, givenLine, givenProduct, lastCode, newPhone, signIn } from './fixtures.js';
 import { fakeTiles } from './helpers.js';
 
 const LONG = 'Ҷамъиятидорииномаҳдуд'.repeat(9);
@@ -108,6 +108,28 @@ for (const lang of ['tg', 'ru'] as const) {
         await page.goto(path);
         await fits(page, path);
       }
+    });
+
+    test(`[003-AC1] [003-AC23] the shop's pages fit, also with names of 100 characters, ${lang}`, async ({ page, context }) => {
+      const name = LONG.slice(0, 100);
+      const firm = await givenAccount({ lang, role: 'firm', name });
+      const most = { name, code: 'W'.repeat(50), description: LONG, boxPrice: 99_999_999, piecesPerBox: 10_000, piecePrice: 99_999_999, discountPrice: 99_999_998, discountUntil: '2099-09-30' };
+      const product = await givenProduct(firm.id, most);
+      const gone = await givenProduct(firm.id, { ...most, code: null, hidden: true });
+      const shop = await givenAccount({ lang });
+      await givenLine(shop.id, firm.id, product, { unit: 'box', quantity: 10_000, seenPrice: 99_999_997, seenPieces: 9_999 });
+      await givenLine(shop.id, firm.id, product, { quantity: 10_000, seenPrice: 99_999_999 });
+      await givenLine(shop.id, firm.id, gone);
+      await signIn(context, shop.id);
+      for (const path of [`/firms?q=${encodeURIComponent(name)}`, '/firms?q=zzz', `/firms/${firm.id}`, `/firms/${firm.id}?q=zzz`, `/firms/${firm.id}/${product.id}`, '/basket', `/basket/${firm.id}`]) {
+        await page.goto(path);
+        await expect(page.locator('.bone')).toHaveCount(0);
+        await fits(page, path);
+      }
+      await page.goto(`/firms/${firm.id}/${product.id}`);
+      await page.locator('form.card button[type=submit]').click();
+      await expect(page.locator('.error').first()).toBeVisible();
+      await fits(page, 'a product without a unit');
     });
   });
 }

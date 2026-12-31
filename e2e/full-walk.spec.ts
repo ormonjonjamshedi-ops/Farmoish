@@ -42,11 +42,14 @@ for (const category of ['Фирма', 'Мағоза'] as const) {
     const password = (await smsTo(phone)).at(-1)!.match(/Парол: (\S+)\./)![1]!;
     await login(page, phone, password);
     await setPassword(page, OWN);
-    await expect(page).toHaveURL('/profile');
+    // Since 003 a shop starts on the list of firms.
+    const first = shop ? '/firms' : '/profile';
+    await expect(page).toHaveURL(first);
     await button(page, 'Баромадан').click();
     await expect(page).toHaveURL('/login');
     await login(page, phone, OWN);
-    await expect(page).toHaveURL('/profile');
+    await expect(page).toHaveURL(first);
+    if (shop) await page.getByRole('link', { name: 'Профил' }).click();
     await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
     await shot(page, '001-AC45', shop ? '-walk-shop' : '-walk-firm');
   });

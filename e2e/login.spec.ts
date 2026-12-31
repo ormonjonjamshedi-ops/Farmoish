@@ -5,6 +5,8 @@ import { button, enterCode, login, sees, setPassword, shot, text } from './helpe
 const OWN = 'Пароли-ман-1';
 const ended = new Date(Date.now() - 1000);
 const profile = '/profile';
+// Since 003 a shop starts on the list of firms.
+const firms = '/firms';
 
 test.describe('admin', () => {
   test('[001-AC24] a right password alone does not sign the admin in', async ({ page }) => {
@@ -67,7 +69,7 @@ test('[001-AC43] own password opens the profile and the SMS password is dead', a
   const { phone } = await givenAccount({ password: 'Az7kQ2mNpR', temporary: true });
   await login(page, phone, 'Az7kQ2mNpR');
   await setPassword(page, OWN);
-  await expect(page).toHaveURL(profile);
+  await expect(page).toHaveURL(firms);
   await expect(page.getByText('Мағозаи «Баракат»').first()).toBeVisible();
   await shot(page, '001-AC43');
   await page.context().clearCookies({ name: 'sid' });
@@ -120,10 +122,10 @@ test('[001-AC44] short or different passwords get P22 and change nothing', async
 });
 
 for (const role of ['firm', 'shop'] as const) {
-  test(`[001-AC45] ${role} login with the own password opens the profile`, async ({ page }) => {
+  test(`[001-AC45] ${role} login with the own password opens the first page`, async ({ page }) => {
     const { phone } = await givenAccount({ role, password: OWN, name: 'Орди Суғд' });
     await login(page, phone, OWN);
-    await expect(page).toHaveURL(profile);
+    await expect(page).toHaveURL(role === 'shop' ? firms : profile);
     await expect(page.getByText('Орди Суғд').first()).toBeVisible();
     await shot(page, '001-AC45', role === 'shop' ? '' : '-firm');
   });
@@ -150,7 +152,7 @@ test('[001-AC45] pressing the button the moment it works sends what was typed be
   const sent = page.waitForRequest('**/api/auth/login');
   await page.goto('/login');
   expect((await sent).postDataJSON()).toMatchObject({ phone: `+992${phone}`, password: OWN });
-  await expect(page).toHaveURL(profile);
+  await expect(page).toHaveURL(firms);
 });
 
 test('[001-AC4] a language chosen on the login screen is kept with the account', async ({ page }) => {
@@ -160,14 +162,14 @@ test('[001-AC4] a language chosen on the login screen is kept with the account',
   await page.getByLabel('Номер телефона').fill(phone);
   await page.getByLabel('Пароль', { exact: true }).fill(OWN);
   await button(page, 'Войти').click();
-  await expect(page).toHaveURL(profile);
+  await expect(page).toHaveURL(firms);
   expect((await db.query('select lang from accounts where id = $1', [id])).rows).toEqual([{ lang: 'ru' }]);
 });
 
 test('[001-AC45] the login screen sends a signed-in person on', async ({ page, context }) => {
   await givenSignedIn(context);
   await page.goto('/login');
-  await expect(page).toHaveURL(profile);
+  await expect(page).toHaveURL(firms);
 });
 
 test('[001-AC46] the same answer for wrong, unknown, pending and rejected', async ({ page }) => {
@@ -246,7 +248,7 @@ test.describe('forgotten password', () => {
     await setPassword(page, '123', '123');
     await sees(page, 'P22');
     await setPassword(page, 'Пароли-нав-2');
-    await expect(page).toHaveURL(profile);
+    await expect(page).toHaveURL(firms);
     // The language of the page is kept with the account (AC4).
     expect((await db.query('select lang from accounts where id = $1', [id])).rows).toEqual([{ lang: 'tg' }]);
     await shot(page, '001-AC51');
@@ -254,7 +256,7 @@ test.describe('forgotten password', () => {
     await there.goto(profile);
     await expect(there).toHaveURL('/login');
     await login(there, phone, 'Пароли-нав-2');
-    await expect(there).toHaveURL(profile);
+    await expect(there).toHaveURL(firms);
     await other.close();
   });
 });
