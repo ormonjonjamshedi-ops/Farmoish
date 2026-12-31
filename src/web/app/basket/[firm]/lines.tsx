@@ -1,11 +1,11 @@
 'use client';
 
 import { parseQuantity, type Basket, type BasketLine } from '@farmoish/contracts';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useText } from '../../../i18n/context';
-import { callApi } from '../../../lib/api';
+import { callApi, type ApiFailure } from '../../../lib/api';
 import { Icon } from '../../../ui/icons';
-import { Message } from '../../../ui/parts';
+import { Message, Note } from '../../../ui/parts';
 import { money } from '../../../ui/product-card';
 import { Quantity } from '../../../ui/quantity';
 import { Failure, useSend } from '../../../ui/send';
@@ -14,12 +14,25 @@ import { Failure, useSend } from '../../../ui/send';
 export function Lines({ basket }: { basket: Basket }) {
   const t = useText();
   const [lines, setLines] = useState(basket.lines);
-  if (lines.length === 0) return <div className="empty"><span className="tile info"><Icon name="cart" /></span><Message code="P14" /></div>;
+  const [lost, setLost] = useState(false);
+
+  /** A line could not be changed because it is not sold any more, or not there: the basket is read as it is now (AC39). */
+  async function readAgain(id: string): Promise<ApiFailure | void> {
+    const now = await callApi<Basket>('GET', `/shop/baskets/${basket.firm.id}`);
+    if (!now.ok) return now;
+    setLines(now.data.lines);
+    // A line that is still there says it itself.
+    setLost(!now.data.lines.some((l) => l.id === id));
+  }
+
+  const told = lost && <Note code="P41" tone="info" />;
+  if (lines.length === 0) return <>{told}<div className="empty"><span className="tile info"><Icon name="cart" /></span><Message code="P14" /></div></>;
   return (
     <>
+      {told}
       <div className="products lines">
         {lines.map((line) => (
-          <Line key={line.id} line={line}
+          <Line key={line.id} line={line} onGone={() => readAgain(line.id)}
             onSaved={(saved) => setLines((now) => now.map((l) => (l.id === saved.id ? saved : l)))}
             onRemoved={() => setLines((now) => now.filter((l) => l.id !== line.id))} />
         ))}
@@ -29,13 +42,20 @@ export function Lines({ basket }: { basket: Basket }) {
   );
 }
 
-function Line({ line, onSaved, onRemoved }: { line: BasketLine; onSaved: (line: BasketLine) => void; onRemoved: () => void }) {
+interface LineProps { line: BasketLine; onSaved: (line: BasketLine) => void; onRemoved: () => void; onGone: () => Promise<ApiFailure | void> }
+
+function Line({ line, onSaved, onRemoved, onGone }: LineProps) {
   const t = useText();
   const [typed, setTyped] = useState<string>();
   const [wrong, setWrong] = useState(false);
   const [removing, setRemoving] = useState(false);
   // One request at a time, the last typed number wins (plan D12). `saved` is unknown after a failure.
   const saved = useRef<number | null>(line.quantity);
+  useEffect(() => { saved.current = line.quantity; }, [line.quantity]);
+  // What the screen shows now goes with a new quantity: the notices end only for what the shop has seen.
+  const { product } = line;
+  const sight = useRef({ seenPrice: product?.price, seenPieces: product?.piecesPerBox });
+  useEffect(() => { sight.current = { seenPrice: product?.price, seenPieces: product?.piecesPerBox }; }, [product]);
   const next = useRef<number | null>(null);
   const running = useRef(false);
   const { busy, failure, send } = useSend();
@@ -57,11 +77,13 @@ function Line({ line, onSaved, onRemoved }: { line: BasketLine; onSaved: (line: 
         const quantity: number = next.current;
         next.current = null;
         if (quantity === saved.current) continue;
-        const result = await callApi<Basket>('PUT', `/shop/lines/${line.id}`, { quantity });
+        const result = await callApi<Basket>('PUT', `/shop/lines/${line.id}`, { quantity, ...sight.current });
         if (!result.ok) {
           saved.current = null;
           next.current = null;
-          return result;
+          if (result.code !== 'P41') return result;
+          setTyped(undefined);
+          return onGone();
         }
         saved.current = quantity;
         const fresh = result.data.lines.find((l) => l.id === line.id);
@@ -81,15 +103,18 @@ function Line({ line, onSaved, onRemoved }: { line: BasketLine; onSaved: (line: 
     });
   }
 
-  const { product } = line;
   return (
     <article className="product line">
       {product ? <img className="thumb" src={`/api/files/${product.photoId}?size=small`} alt="" /> : <span className="thumb tile"><Icon name="box" size={30} /></span>}
       <div className="about">
         <span className="strong">{line.name}</span>
         {product && <span className="price">{line.unit === 'box' ? t.boxUnit : t.pieceUnit}: <b>{money(t, product.price)}</b></span>}
+        {!product && <span className="price">{line.unit === 'box' ? t.boxUnit : t.pieceUnit}</span>}
       </div>
       <div className="line-actions">
+        {!product && <Note code="P41" tone="info" />}
+        {product && line.oldPrice !== undefined && <Note code="P42" tone="info" values={{ price: money(t, line.oldPrice) }} />}
+        {product && line.oldPieces !== undefined && <Note code="P45" tone="info" icon="box" values={{ new: String(product.piecesPerBox), old: String(line.oldPieces) }} />}
         {product && <Quantity label={t.quantity} value={shown} error={wrong ? 'P44' : undefined} onChange={(value) => { setTyped(value); setWrong(false); }} onDone={save} />}
         <div className="row between">
           <button type="button" className="button danger small" disabled={busy} onClick={remove}>{t.remove}</button>

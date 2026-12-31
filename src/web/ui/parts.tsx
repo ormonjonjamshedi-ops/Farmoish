@@ -18,8 +18,8 @@ export const Logo = () => <span className="logo"><Mark /><span>Farmoish</span></
 export const Message = ({ code, values }: { code: MessageKey; values?: Record<string, string> }) => <>{formatMessage(code, useLang(), values)}</>;
 
 /** A message about the whole screen. */
-export const Note = ({ code, tone = 'bad', icon = 'warn' }: { code: MessageKey; tone?: 'bad' | 'info' | 'good'; icon?: IconName }) => (
-  <div className={`note ${tone}`} role={tone === 'bad' ? 'alert' : 'status'}><Icon name={icon} size={20} /><span><Message code={code} /></span></div>
+export const Note = ({ code, values, tone = 'bad', icon = 'warn' }: { code: MessageKey; values?: Record<string, string>; tone?: 'bad' | 'info' | 'good'; icon?: IconName }) => (
+  <div className={`note ${tone}`} role={tone === 'bad' ? 'alert' : 'status'}><Icon name={icon} size={20} /><span><Message code={code} values={values} /></span></div>
 );
 
 /** A message about one field, tied to it by its id. */
