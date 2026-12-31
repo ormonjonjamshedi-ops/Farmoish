@@ -74,6 +74,7 @@ describe('the catalogue of a firm', () => {
     }
     for (const path of [`/${id}`, '/00000000-0000-0000-0000-000000000000', '/not-an-id']) expect(await get(path, other.cookie)).toMatchObject(refusal);
     expect((await get('', other.cookie)).body).toEqual({ items: [] });
-    for (const cookie of [shop.cookie, other.cookie]) expect(await t.request('GET', `/api/files/${photoId}`, { cookie })).toMatchObject(refusal);
+    // Since 003 a shop sees the picture of a visible product.
+    expect(await t.request('GET', `/api/files/${photoId}`, { cookie: other.cookie })).toMatchObject(refusal);
   });
 });

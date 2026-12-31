@@ -26,7 +26,7 @@ plain('[002-AC1] [002-AC31] a name and a description are text, never a program',
   expect(await hacked(page)).toBe(false);
 });
 
-plain('[002-AC33] a visitor, a shop and another firm get nothing by a direct link', async ({ page, context }) => {
+plain('[002-AC33] a visitor, a shop and another firm get nothing of the firm’s own pages by a direct link', async ({ page, context }) => {
   const firm = await givenAccount({ role: 'firm' });
   const product = await givenProduct(firm.id, { name: 'Чойи махфӣ', code: '4600' });
   const links = [`/catalogue/${product.id}`, `/files/${product.photoId}`, `/admin/firms/${firm.id}/catalogue`];
@@ -42,7 +42,8 @@ plain('[002-AC33] a visitor, a shop and another firm get nothing by a direct lin
   };
   await refused([...links, '/catalogue', '/catalogue/new']);
   await givenSignedIn(context);
-  await refused([...links, '/catalogue', '/catalogue/new']);
+  // A shop may see the picture of a visible product (003); the firm's and the admin's pages stay closed to it.
+  await refused([...links.filter((link) => !link.startsWith('/files/')), '/catalogue', '/catalogue/new']);
   await givenSignedIn(context, { role: 'firm' });
   await refused(links);
 });

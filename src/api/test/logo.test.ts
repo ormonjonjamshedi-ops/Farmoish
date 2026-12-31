@@ -60,10 +60,10 @@ describe('the logo of a firm', () => {
     expect((await t.request('GET', `/api/files/${id}`, { cookie: admin.cookie })).status).toBe(200);
   });
 
-  it('[002-AC33] [002-AC34] nobody else sees or changes it', async () => {
+  it('[002-AC33] [002-AC34] no other firm or visitor sees it, and nobody else changes it', async () => {
     const { id } = (await put(firm.cookie, await realPicture())).body;
     const [shop, other, admin] = [await t.signIn({ role: 'shop' }), await t.signIn({ role: 'firm' }), await t.signIn({ role: 'admin' })];
-    for (const cookie of [shop.cookie, other.cookie]) expect(await t.request('GET', `/api/files/${id}`, { cookie })).toMatchObject({ status: 403, body: { code: 'P26' } });
+    for (const cookie of [other.cookie]) expect(await t.request('GET', `/api/files/${id}`, { cookie })).toMatchObject({ status: 403, body: { code: 'P26' } });
     expect((await t.request('GET', `/api/files/${id}`)).status).toBe(401);
     for (const cookie of [shop.cookie, admin.cookie]) expect(await put(cookie, await realPicture())).toMatchObject({ status: 403, body: { code: 'P26' } });
     expect(await t.db.select().from(files)).toEqual([expect.objectContaining({ id, accountId: firm.account.id })]);
