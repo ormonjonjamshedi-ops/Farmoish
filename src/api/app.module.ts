@@ -20,6 +20,8 @@ import { ProductsService } from './products/products.service.js';
 import { RegisterController } from './register/register.controller.js';
 import { RegisterService } from './register/register.service.js';
 import { Tickets } from './register/tickets.js';
+import { ShopController } from './shop/shop.controller.js';
+import { ShopFirms } from './shop/firms.js';
 import type { Config } from './config.js';
 import type { Db } from './db/database.js';
 import { FilesController } from './files/files.controller.js';
@@ -36,7 +38,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DiscoveryModule],
-      controllers: [CodesController, RegisterController, AuthController, MeController, AdminController, ResetController, FilesController, ProductsController, ...controllers],
+      controllers: [CodesController, RegisterController, AuthController, MeController, AdminController, ResetController, FilesController, ProductsController, ShopController, ...controllers],
       providers: [
         { provide: CONFIG, useValue: ports.config },
         { provide: DB, useValue: ports.db },
@@ -56,6 +58,7 @@ export class AppModule {
         RegisterService,
         Logos,
         ProductsService,
+        ShopFirms,
       ],
     };
   }

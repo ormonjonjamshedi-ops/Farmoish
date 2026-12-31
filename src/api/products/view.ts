@@ -11,7 +11,7 @@ export function toView(row: typeof products.$inferSelect, today: string): Produc
 }
 
 // The usual lower() of this database leaves Tajik capitals as they are (plan D10).
-const lower = (value: unknown) => sql`lower(${value}::text collate "pg_c_utf8")`;
+export const lower = (value: unknown) => sql`lower(${value}::text collate "pg_c_utf8")`;
 
 /** A firm's products, newest first. `q` is part of a name or a whole code, taken literally. */
 export async function catalogue(db: Db, firmId: string, today: string, q = '') {
