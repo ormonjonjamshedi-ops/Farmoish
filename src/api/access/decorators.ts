@@ -4,13 +4,15 @@ import type { Role } from '../db/schema.js';
 export const ACCESS = 'access';
 export const ALLOW_TEMPORARY = 'allow-temporary-password';
 /** A route with no mark needs a session, the same as @SignedIn (plan D11). */
-export type Access = 'public' | 'signed-in' | 'admin' | 'firm';
+export type Access = 'public' | 'signed-in' | 'admin' | 'firm' | 'shop';
 
 export const Public = () => SetMetadata(ACCESS, 'public' satisfies Access);
 export const SignedIn = () => SetMetadata(ACCESS, 'signed-in' satisfies Access);
 export const Admin = () => SetMetadata(ACCESS, 'admin' satisfies Access);
 /** Only a firm: not a shop and not the admin. */
 export const Firm = () => SetMetadata(ACCESS, 'firm' satisfies Access);
+/** Only a shop: not a firm and not the admin. */
+export const Shop = () => SetMetadata(ACCESS, 'shop' satisfies Access);
 /** Also open to someone who still has the password from the SMS. */
 export const AllowTemporaryPassword = () => applyDecorators(SetMetadata(ALLOW_TEMPORARY, true));
 

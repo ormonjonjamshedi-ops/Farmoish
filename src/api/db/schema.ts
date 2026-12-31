@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, date, doublePrecision, index, integer, pgTable, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, date, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
 const id = () => uuid('id').primaryKey().defaultRandom();
@@ -66,6 +66,34 @@ export const products = pgTable('products', {
   check('products_pieces', sql`(${table.boxPrice} is null) = (${table.piecesPerBox} is null)`),
   check('products_discount', sql`(${table.discountPrice} is null) = (${table.discountUntil} is null) and (${table.discountPrice} is null or (${table.boxPrice} is not null and ${table.discountPrice} < ${table.boxPrice}))`),
 ]);
+
+/** A basket is the shop's lines of one firm; prices are read from the product each time (ADR-0008). */
+export const basketLines = pgTable('basket_lines', {
+  id: id(),
+  shopId: uuid('shop_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  firmId: uuid('firm_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  /** Empty when the product was deleted. */
+  productId: uuid('product_id').references(() => products.id, { onDelete: 'set null' }),
+  unit: text('unit').$type<'box' | 'piece'>().notNull(),
+  quantity: integer('quantity').notNull(),
+  /** What the shop last saw: only for the notices and to name a product that is gone. */
+  seenPrice: integer('seen_price').notNull(),
+  seenPieces: integer('seen_pieces'),
+  name: text('name').notNull(),
+  createdAt: time('created_at').notNull(),
+}, (table) => [
+  unique('basket_lines_one').on(table.shopId, table.productId, table.unit),
+  index('basket_lines_list').on(table.shopId, table.firmId, table.createdAt),
+  check('basket_lines_unit', sql`${table.unit} in ('box', 'piece')`),
+  check('basket_lines_quantity', sql`${table.quantity} between 1 and 10000`),
+]);
+
+/** The keys of adds already done, so one tap adds once (003-AC19). */
+export const basketAdds = pgTable('basket_adds', {
+  shopId: uuid('shop_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  key: uuid('key').notNull(),
+  createdAt: time('created_at').notNull(),
+}, (table) => [primaryKey({ columns: [table.shopId, table.key] })]);
 
 export const phoneCodes = pgTable('phone_codes', {
   id: id(),
