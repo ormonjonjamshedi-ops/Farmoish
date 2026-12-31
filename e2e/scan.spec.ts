@@ -18,6 +18,7 @@ test.describe('a code before the camera', () => {
     await button(page, SCAN).click();
     await expect(page).toHaveURL(`/catalogue/${mine.id}`);
     await expect(page.getByLabel('Номи мол')).toHaveValue('Чойи сабз');
+    await shot(page, '002-AC4');
   });
 
   test('[002-AC5] a scanned code that only another firm has shows P31', async ({ page, context }) => {

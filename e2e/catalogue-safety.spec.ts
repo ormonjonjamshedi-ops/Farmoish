@@ -1,7 +1,7 @@
 import { expect, test as plain, type Page } from '@playwright/test';
 import { cameraIsOff, cameraIsOn, test } from './camera.js';
 import { givenAccount, givenProduct, givenSignedIn, signIn } from './fixtures.js';
-import { button, sees } from './helpers.js';
+import { button, sees, shot } from './helpers.js';
 
 const CODE = '<img src=x onerror="window.hacked=1"><script>window.hacked=1</script>';
 const hacked = (page: Page) => page.evaluate(() => 'hacked' in window);
@@ -36,6 +36,7 @@ plain('[002-AC33] a visitor, a shop and another firm get nothing by a direct lin
       expect(await (await page.request.get(path)).text(), path).not.toContain('махфӣ');
       await page.goto(path);
       await sees(page, 'P26');
+      if (path === links[0]) await shot(page, '002-AC33');
       await expect(page.locator(`img[src*="${product.photoId}"]`)).toHaveCount(0);
     }
   };

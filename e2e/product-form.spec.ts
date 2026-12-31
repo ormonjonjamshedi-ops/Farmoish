@@ -58,11 +58,14 @@ test('[002-AC12] [002-AC13] [002-AC14] [002-AC16] prices, pieces and long texts 
   await sees(page, 'P32');
   await expect(page.getByText('Матн хеле дароз аст: то 100 аломат')).toBeVisible();
   await expect(field(page, 'Дар коробка чанд штук?')).toBeHidden();
+  await shot(page, '002-AC12');
+  await shot(page, '002-AC16');
   await fill(page, { 'Нархи коробка, сомонӣ': '1,234' });
   await save(page);
   await sees(page, 'P33');
   await sees(page, 'P34');
   await shot(page, '002-AC13');
+  await shot(page, '002-AC14');
   expect(await saved(firm.id)).toEqual([]);
 });
 
@@ -73,6 +76,8 @@ test('[002-AC36] a box price with a dot and its pieces are saved', async ({ page
   await fill(page, { 'Дар коробка чанд штук?': '6' });
   await save(page);
   await expect(page).toHaveURL('/catalogue');
+  await expect(page.locator('.product')).toContainText('1 250,50 сомонӣ');
+  await shot(page, '002-AC36');
   expect(await saved(firm.id)).toEqual([expect.objectContaining({ box_price: 125050, pieces_per_box: 6 })]);
 });
 
