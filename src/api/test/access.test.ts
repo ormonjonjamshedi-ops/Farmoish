@@ -1,6 +1,6 @@
 import { Controller, Get, Post } from '@nestjs/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { Admin, Firm, Public, SignedIn } from '../access/decorators.js';
+import { Admin, Firm, Public, Shop, SignedIn } from '../access/decorators.js';
 import { listRoutes, startApp, type TestApp } from './harness.js';
 
 @Controller('probe')
@@ -9,6 +9,7 @@ class ProbeController {
   @Get('own') @SignedIn() own() { return { ok: true }; }
   @Get('admin') @Admin() admin() { return { ok: true }; }
   @Get('firm') @Firm() firm() { return { ok: true }; }
+  @Get('shop') @Shop() shop() { return { ok: true }; }
   @Post('change') @SignedIn() change() { return { ok: true }; }
   @Get('unmarked') unmarked() { return { ok: true }; }
   @Get('boom') @Public() boom() { throw new Error('secret detail'); }
@@ -54,6 +55,21 @@ describe('closed by default', () => {
       }
     }
     expect((await t.request('GET', '/api/probe/firm', { cookie: firm.cookie })).status).toBe(200);
+  });
+
+  it('[003-AC32] a shop route refuses a visitor, a firm and the admin', async () => {
+    const [shop, firm, admin] = [await t.signIn({ role: 'shop' }), await t.signIn({ role: 'firm' }), await t.signIn({ role: 'admin' })];
+    expect(listRoutes(t.app).find((route) => route.path === '/api/probe/shop')?.shopOnly).toBe(true);
+    for (const route of listRoutes(t.app).filter((r) => r.shopOnly)) {
+      const path = route.path.replace(/:\w+/g, '00000000-0000-0000-0000-000000000000');
+      expect((await t.request(route.method, path)).status, route.method + ' ' + path).toBe(401);
+      for (const other of [firm, admin]) {
+        const res = await t.request(route.method, path, { cookie: other.cookie });
+        expect(res.status, route.method + ' ' + path).toBe(403);
+        expect(res.body).toEqual({ code: 'P26' });
+      }
+    }
+    expect((await t.request('GET', '/api/probe/shop', { cookie: shop.cookie })).status).toBe(200);
   });
 
   it('[001-AC58] a session opens its own routes, an ended one does not', async () => {
