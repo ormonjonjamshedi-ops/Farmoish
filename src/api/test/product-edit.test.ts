@@ -53,6 +53,16 @@ describe('editing a product', () => {
     expect(await t.storedFiles()).toEqual(stored);
   });
 
+  it('[002-AC9] a new photo stays when the earlier one cannot be removed from the disk', async () => {
+    const id = await make();
+    const old = await row(id);
+    t.disk.keeps = await t.storedFiles();
+    expect((await edit(id, {}, await realPicture())).status).toBe(200);
+    const { photoId } = (await row(id))!;
+    expect(photoId).not.toBe(old!.photoId);
+    for (const size of ['', '?size=small']) expect((await t.request('GET', `/api/files/${photoId}${size}`, { cookie: firm.cookie })).status).toBe(200);
+  });
+
   it('[002-AC20] an active discount is removed at once when the fields are emptied', async () => {
     const id = await make(discounted);
     await edit(id, box);

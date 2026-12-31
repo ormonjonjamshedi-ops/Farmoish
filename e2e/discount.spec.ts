@@ -102,3 +102,14 @@ test('[002-AC39] a product with an ended discount is changed as one without', as
   await shot(page, '002-AC39');
   expect(await row(product.id)).toMatchObject({ box_price: 20000, discount_price: null, until: null });
 });
+
+test('[002-AC39] a form opened before midnight: only the server judges a discount nobody touched', async ({ page, context }) => {
+  const product = await start(page, context, { discountPrice: 27000, discountUntil: day(0) });
+  // The server answers as it does after midnight, when the discount has ended (api test [002-AC39]).
+  let sent = 0;
+  await page.route(`**/api/products/${product.id}`, (route) => { sent += 1; return route.fulfill({ status: 200, json: { id: product.id } }); });
+  await field(page, 'Нархи коробка, сомонӣ').fill('200');
+  await save(page);
+  await expect(page).toHaveURL('/catalogue');
+  expect(sent).toBe(1);
+});

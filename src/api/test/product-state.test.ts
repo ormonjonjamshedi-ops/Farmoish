@@ -34,6 +34,13 @@ describe('hide, show and delete', () => {
     expect((await addProduct(t, firm.cookie, { code: '4600' })).status).toBe(201);
   });
 
+  it('[002-AC27] a picture that cannot be removed from the disk does not turn a deletion into a failure', async () => {
+    const id = await make();
+    t.disk.keeps = await t.storedFiles();
+    expect((await remove(id)).status).toBe(200);
+    expect(await rows()).toEqual([]);
+  });
+
   it('[002-AC34] [002-AC35] only the firm itself; a foreign or deleted product is answered alike', async () => {
     const id = await make();
     const [shop, admin, other] = [await t.signIn({ role: 'shop' }), await t.signIn({ role: 'admin' }), await t.signIn({ role: 'firm' })];

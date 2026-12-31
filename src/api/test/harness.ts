@@ -47,13 +47,17 @@ export async function startApp(options: { controllers?: Type[] } = {}) {
   const logs: string[] = [];
   const filesDir = await mkdtemp(join(tmpdir(), 'farmoish-'));
   const store = diskStore(filesDir);
-  /** Set to n to make the n-th next file save fail. */
-  const disk = { failOnPut: 0 };
+  /** Set `failOnPut` to n to make the n-th next file save fail; `keeps` names files that cannot be removed. */
+  const disk = { failOnPut: 0, keeps: [] as string[] };
   const files = {
     ...store,
     async put(content: Buffer) {
       if (disk.failOnPut && --disk.failOnPut === 0) throw new Error('disk full');
       return store.put(content);
+    },
+    async remove(name: string) {
+      if (disk.keeps.includes(name)) throw new Error('file is locked');
+      return store.remove(name);
     },
   };
   const config = loadConfig({ NODE_ENV: 'test', DATABASE_URL: url, PUBLIC_URL: publicUrl });
@@ -106,6 +110,7 @@ export async function startApp(options: { controllers?: Type[] } = {}) {
       sms.sent = [];
       sms.refuse = false;
       disk.failOnPut = 0;
+      disk.keeps = [];
       for (const name of await readdir(filesDir)) await rm(join(filesDir, name), { force: true });
       logs.length = 0;
     },

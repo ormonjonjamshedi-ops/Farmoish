@@ -33,6 +33,15 @@ describe('the logo of a firm', () => {
     expect(await t.storedFiles()).toHaveLength(2);
   });
 
+  it('[002-AC28] a new logo stays when the earlier one cannot be removed from the disk', async () => {
+    await put(firm.cookie, await realPicture());
+    t.disk.keeps = await t.storedFiles();
+    const { status, body } = await put(firm.cookie, await realPicture());
+    expect(status).toBe(200);
+    expect((await me(firm.cookie)).logo).toEqual({ id: body.id });
+    expect((await t.request('GET', `/api/files/${body.id}`, { cookie: firm.cookie })).status).toBe(200);
+  });
+
   it('[002-AC29] a wrong file or none keeps the old logo', async () => {
     const { id } = (await put(firm.cookie, await realPicture())).body;
     const stored = await t.storedFiles();

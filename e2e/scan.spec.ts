@@ -32,6 +32,9 @@ test.describe('a code before the camera', () => {
     await expect(page.getByRole('main')).not.toContainText('бегона');
     await cameraIsOff(page);
     await shot(page, '002-AC5', '-scan');
+    // The answer was about the scan, not about the list shown next.
+    await button(page, 'Ҷустуҷӯ').click();
+    await expect(page.getByText(text('P31'))).toBeHidden();
   });
 
   test('[002-AC7] the code fills its field, the rest stays, the camera goes off', async ({ page, context }) => {
