@@ -1,10 +1,10 @@
 'use client';
 
 import { parseQuantity, type Basket, type BasketLine } from '@farmoish/contracts';
-import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useText } from '../../../i18n/context';
 import { callApi, type ApiFailure } from '../../../lib/api';
+import { changeBasket, useBasketNow } from '../../../ui/basket-now';
 import { Icon } from '../../../ui/icons';
 import { Message, Note } from '../../../ui/parts';
 import { money } from '../../../ui/product-card';
@@ -16,19 +16,13 @@ export function Lines({ basket }: { basket: Basket }) {
   const t = useText();
   const [lines, setLines] = useState(basket.lines);
   const [lost, setLost] = useState(false);
-  const router = useRouter();
-
-  /** Pages the browser keeps for its way back are dropped after every change: they show the basket as it was. */
-  function change(next: (now: BasketLine[]) => BasketLine[]) {
-    setLines(next);
-    router.refresh();
-  }
+  useBasketNow<Basket>(`/shop/baskets/${basket.firm.id}`, (now) => setLines(now.lines));
 
   /** A line could not be changed because it is not sold any more, or not there: the basket is read as it is now (AC39). */
   async function readAgain(id: string): Promise<ApiFailure | void> {
     const now = await callApi<Basket>('GET', `/shop/baskets/${basket.firm.id}`);
     if (!now.ok) return now;
-    change(() => now.data.lines);
+    setLines(now.data.lines);
     // A line that is still there says it itself.
     setLost(!now.data.lines.some((l) => l.id === id));
   }
@@ -41,8 +35,8 @@ export function Lines({ basket }: { basket: Basket }) {
       <div className="products lines">
         {lines.map((line) => (
           <Line key={line.id} line={line} onGone={() => readAgain(line.id)}
-            onSaved={(saved) => change((now) => now.map((l) => (l.id === saved.id ? saved : l)))}
-            onRemoved={() => change((now) => now.filter((l) => l.id !== line.id))} />
+            onSaved={(saved) => setLines((now) => now.map((l) => (l.id === saved.id ? saved : l)))}
+            onRemoved={() => setLines((now) => now.filter((l) => l.id !== line.id))} />
         ))}
       </div>
       <p className="card total">{t.total}: <b>{money(t, lines.reduce((sum, l) => sum + (l.product?.sum ?? 0), 0))}</b></p>
@@ -87,7 +81,7 @@ function Line({ line, onSaved, onRemoved, onGone }: LineProps) {
         const quantity: number = next.current;
         next.current = null;
         if (quantity === saved.current) continue;
-        const result = await callApi<Basket>('PUT', `/shop/lines/${line.id}`, { quantity, ...sight.current });
+        const result = await changeBasket<Basket>('PUT', `/shop/lines/${line.id}`, { quantity, ...sight.current });
         if (!result.ok) {
           saved.current = null;
           next.current = null;
@@ -108,15 +102,21 @@ function Line({ line, onSaved, onRemoved, onGone }: LineProps) {
     leaving.current = true;
     setRemoving(true);
     void send(async () => {
-      const result = await callApi('DELETE', `/shop/lines/${line.id}`);
+      const result = await changeBasket('DELETE', `/shop/lines/${line.id}`);
       leaving.current = result.ok;
       if (!result.ok) return result;
       onRemoved();
     });
   }
 
+  /** A button of this line does not take the cursor out of its field: a number just typed would be saved first and the press lost. */
+  function keepField(event: MouseEvent<HTMLElement>) {
+    const pressed = event.target as Element;
+    if (pressed.closest('button') && event.currentTarget.contains(document.activeElement)) event.preventDefault();
+  }
+
   return (
-    <article className="product line">
+    <article className="product line" onMouseDown={keepField}>
       {product ? <img className="thumb" src={`/api/files/${product.photoId}?size=small`} alt="" /> : <span className="thumb tile"><Icon name="box" size={30} /></span>}
       <div className="about">
         <span className="strong">{line.name}</span>
@@ -129,8 +129,7 @@ function Line({ line, onSaved, onRemoved, onGone }: LineProps) {
         {product && line.oldPieces !== undefined && <Note code="P45" tone="info" icon="box" values={{ new: String(product.piecesPerBox), old: String(line.oldPieces) }} />}
         {product && <Quantity label={t.quantity} value={shown} error={wrong ? 'P44' : undefined} onChange={(value) => { setTyped(value); setWrong(false); }} onDone={save} />}
         <div className="row between">
-          {/* Pressing it does not leave the field: a number just typed would be saved first and the press lost. */}
-          <button type="button" className="button danger small" disabled={busy} onMouseDown={(e) => e.preventDefault()} onClick={remove}>{t.remove}</button>
+          <button type="button" className="button danger small" disabled={busy} onClick={remove}>{t.remove}</button>
           {busy && <span className="busy muted"><Icon name="spin" size={18} />{t.sending}</span>}
           {product && <b className="sum">{money(t, product.sum)}</b>}
         </div>

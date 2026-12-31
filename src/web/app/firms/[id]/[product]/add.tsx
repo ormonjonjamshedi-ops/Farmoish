@@ -1,10 +1,10 @@
 'use client';
 
 import { parseQuantity, unitPrice, UNITS, type MessageKey, type ShopProduct, type ShopProductPage, type Unit } from '@farmoish/contracts';
-import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { useText } from '../../../../i18n/context';
 import { callApi } from '../../../../lib/api';
+import { changeBasket, useBasketNow } from '../../../../ui/basket-now';
 import { FieldError, Note, Submit } from '../../../../ui/parts';
 import { Quantity } from '../../../../ui/quantity';
 import { Failure, useSend } from '../../../../ui/send';
@@ -15,11 +15,11 @@ const newKey = () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c
 /** Unit, quantity and «Ба корзина». One tap adds once; what was typed stays after a failure (003-AC15 … AC20). */
 export function Add({ product, inBasket }: { product: ShopProduct; inBasket: Record<Unit, number> }) {
   const t = useText();
-  const router = useRouter();
   const units = UNITS.filter((unit) => unitPrice(product, unit) !== null);
   const [unit, setUnit] = useState<Unit | undefined>(units.length === 1 ? units[0] : undefined);
   const [quantity, setQuantity] = useState('1');
   const [there, setThere] = useState(inBasket);
+  useBasketNow<ShopProductPage>(`/shop/products/${product.id}`, (now) => setThere(now.inBasket));
   const [key, setKey] = useState(newKey);
   const [added, setAdded] = useState(false);
   const [wrong, setWrong] = useState<MessageKey>();
@@ -41,15 +41,13 @@ export function Add({ product, inBasket }: { product: ShopProduct; inBasket: Rec
     const count = parseQuantity(quantity);
     if (count === null) return setWrong('P44');
     void send(async () => {
-      const result = await callApi<{ quantity: number }>('POST', '/shop/lines', {
+      const result = await changeBasket<{ quantity: number }>('POST', '/shop/lines', {
         key, productId: product.id, unit, quantity: count, seenPrice: unitPrice(product, unit), seenPieces: unit === 'box' ? product.piecesPerBox : null,
       });
       if (result.ok) {
         setThere((now) => ({ ...now, [unit]: result.data.quantity }));
         setAdded(true);
         setKey(newKey());
-        // Pages the browser keeps for its way back show the basket as it was.
-        router.refresh();
         return;
       }
       // The answer may have been lost after the add worked: the shop sees what is there before it taps again (plan D6).
