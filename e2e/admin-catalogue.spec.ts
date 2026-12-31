@@ -15,7 +15,7 @@ const givenLogo = async (firmId: string) => {
 
 test('[002-AC30] the admin sees the logo of an approved firm and the way to its catalogue', async ({ page, context }) => {
   await givenSignedIn(context, { role: 'admin', name: 'Админ' });
-  const firm = await givenAccount({ role: 'firm', name: 'Орди Суғд', size: 'large' });
+  const firm = await givenAccount({ role: 'firm', name: 'Орди Хатлон', size: 'large' });
   const logo = await givenLogo(firm.id);
   await page.goto(`/admin/requests/${firm.id}`);
   const main = page.getByRole('main');
@@ -42,7 +42,7 @@ test('[002-AC30] without a logo only the way is shown; a firm not approved and a
 
 test('[002-AC31] the admin sees every product with all its data and can change nothing', async ({ page, context }) => {
   await givenSignedIn(context, { role: 'admin', name: 'Админ' });
-  const firm = await givenAccount({ role: 'firm', name: 'Орди Суғд' });
+  const firm = await givenAccount({ role: 'firm', name: 'Орди Хатлон' });
   const until = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
   await givenProduct(firm.id, { name: 'Орд', code: '4600', description: 'Навъи олӣ\nАз Суғд', boxPrice: 30000, piecesPerBox: 2, piecePrice: 16000, discountPrice: 27000, discountUntil: until, minutesAgo: 5 });
   await givenProduct(firm.id, { name: 'Равған', hidden: true });

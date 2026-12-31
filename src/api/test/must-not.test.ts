@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { accounts, files, loginAttempts, phoneCodes, sessions, tickets } from '../db/schema.js';
 import { saveAdmin } from '../auth/admin-account.js';
 import { cookieOf, listRoutes, startApp, type TestApp } from './harness.js';
+import { addProduct, editProduct } from './product-kit.js';
 
 let t: TestApp;
 beforeAll(async () => { t = await startApp(); });
@@ -64,6 +65,29 @@ describe('Must NOT', () => {
       if (!/^\d{6}$/.test(secret)) expect(JSON.stringify(rows)).not.toContain(secret);
     }
     expect(answers.join('\n')).not.toMatch(/argon2|passwordHash|codeHmac|tokenHash/);
+  });
+
+  it('[002-AC33] [002-AC15] no answer to a visitor, a shop or another firm tells anything about a firm’s products', async () => {
+    const firm = await t.signIn({ role: 'firm' });
+    const { id } = (await addProduct(t, firm.cookie, { name: 'Чойи махфӣ', code: '4600', description: 'Навъи махфӣ' })).body;
+    const { photoId } = (await t.request('GET', `/api/products/${id}`, { cookie: firm.cookie })).body;
+    const other = (await t.signIn({ role: 'firm' })).cookie;
+    const shop = (await t.signIn({ role: 'shop' })).cookie;
+    const answers: string[] = [];
+    for (const cookie of [undefined, shop, other]) {
+      for (const path of ['/products', '/products?q=4600', '/products/by-code?code=4600', `/products/${id}`, `/files/${photoId}`, `/files/${photoId}?size=small`, `/admin/accounts/${firm.account.id}`, `/admin/accounts/${firm.account.id}/products`]) {
+        answers.push(JSON.stringify((await t.request('GET', `/api${path}`, { cookie })).body));
+      }
+      answers.push(JSON.stringify((await t.request('PUT', `/api/products/${id}/hidden`, { cookie, body: { hidden: true } })).body));
+      answers.push(JSON.stringify((await t.request('DELETE', `/api/products/${id}`, { cookie })).body));
+    }
+    answers.push(JSON.stringify((await editProduct(t, other, id, { code: '4600' })).body));
+    // The same code in another firm is no P29: that would tell that somebody has it.
+    const same = await addProduct(t, other, { name: 'Чойи ман', code: '4600' });
+    expect(same.status).toBe(201);
+    answers.push(JSON.stringify(same.body));
+    for (const secret of ['махфӣ', id, photoId]) expect(answers.join('\n')).not.toContain(secret);
+    expect((await t.request('GET', `/api/products/${id}`, { cookie: firm.cookie })).body).toMatchObject({ name: 'Чойи махфӣ', hidden: false });
   });
 
   it('[001-AC58] nobody becomes an admin through the site', async () => {

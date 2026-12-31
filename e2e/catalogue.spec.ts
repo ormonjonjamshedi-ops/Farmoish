@@ -16,7 +16,7 @@ const search = async (page: Page, q: string) => {
 };
 
 test('[002-AC1] the firm sees its own products, newest first, a hidden one marked', async ({ page, context }) => {
-  const firm = await givenSignedIn(context, { role: 'firm', name: 'Орди Суғд' });
+  const firm = await givenSignedIn(context, { role: 'firm', name: 'Орди Хатлон' });
   await givenProduct(firm.id, { name: 'Орд 50 кг', boxPrice: 30000, piecesPerBox: 2, piecePrice: null, code: '4600', minutesAgo: 10 });
   await givenProduct(firm.id, { name: 'Равғани офтобпараст', piecePrice: 1250, hidden: true });
   const other = await givenAccount({ role: 'firm' });

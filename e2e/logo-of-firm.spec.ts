@@ -8,7 +8,7 @@ const logoOf = async (firmId: string) => (await db.query<{ id: string }>(`select
 const loaded = (page: Page) => expect.poll(() => picture(page).evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 
 test('[002-AC28] a firm puts a logo in its profile and a new one takes its place', async ({ page, context }) => {
-  const firm = await givenSignedIn(context, { role: 'firm', name: 'Орди Суғд' });
+  const firm = await givenSignedIn(context, { role: 'firm', name: 'Орди Хатлон' });
   await page.goto('/profile');
   await expect(picture(page)).toHaveCount(0);
   await pick(page, 'e2e/files/shop.jpg');
