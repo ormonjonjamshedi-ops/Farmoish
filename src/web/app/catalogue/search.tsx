@@ -35,6 +35,7 @@ export function Search({ asked }: { asked: string }) {
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
+    setMissing(false);
     router.push(q.trim() ? `/catalogue?q=${encodeURIComponent(q.trim())}` : '/catalogue');
   }
 

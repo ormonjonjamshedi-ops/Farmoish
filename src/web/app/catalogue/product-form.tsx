@@ -30,7 +30,8 @@ const newKey = () =>
 export function ProductForm({ today, product }: { today: string; product?: ProductView }) {
   const t = useText();
   const [key] = useState(newKey);
-  const [typed, setTyped] = useState<Typed>(() => (product ? typedFrom(product) : EMPTY));
+  const [opened] = useState<Typed>(() => (product ? typedFrom(product) : EMPTY));
+  const [typed, setTyped] = useState(opened);
   const [photo, setPhoto] = useState<File>();
   const [errors, setErrors] = useState<Errors>({});
   const [takenBy, setTakenBy] = useState<string>();
@@ -46,7 +47,9 @@ export function ProductForm({ today, product }: { today: string; product?: Produ
     setFailure(undefined);
     setTakenBy(undefined);
     const form = { ...typed, photo: Boolean(photo ?? product) };
-    const checked = checkProduct(form, today);
+    // The discount may have ended since the form was opened. One nobody touched is judged by the server alone, by its own clock (AC39).
+    const untouched = opened.discountPrice !== '' && typed.discountPrice === opened.discountPrice && typed.discountUntil === opened.discountUntil;
+    const checked = checkProduct(untouched ? { ...form, discountPrice: '', discountUntil: '' } : form, today);
     setErrors(checked.ok ? {} : checked.errors);
     if (!checked.ok) return;
     void send(async () => {

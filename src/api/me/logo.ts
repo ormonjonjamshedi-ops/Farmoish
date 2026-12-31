@@ -4,7 +4,7 @@ import type { Db } from '../db/database.js';
 import { files } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import { makePictures } from '../files/pictures.js';
-import { FILES, type FileStore } from '../files/store.js';
+import { FILES, removeUnused, type FileStore } from '../files/store.js';
 import type { PictureUpload } from '../files/upload.js';
 import { DB } from '../tokens.js';
 
@@ -22,9 +22,10 @@ export class Logos {
     if (!file) throw new ApiError(400, 'P10', { field: 'logo' });
     const { large, small } = await makePictures(file, 'logo');
     const saved: string[] = [];
+    let kept: { id: string; replaced: string[] };
     try {
       for (const content of [large, small]) saved.push(await this.store.put(content));
-      const { id, replaced } = await this.db.transaction(async (tx) => {
+      kept = await this.db.transaction(async (tx) => {
         await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`logo:${accountId}`}, 0))`);
         const [old] = await tx.delete(files).where(and(eq(files.accountId, accountId), eq(files.kind, 'logo'))).returning();
         const [logo] = await tx.insert(files).values({
@@ -32,11 +33,12 @@ export class Logos {
         }).returning({ id: files.id });
         return { id: logo!.id, replaced: old ? [old.storedName, old.smallName!] : [] };
       });
-      await Promise.all(replaced.map((name) => this.store.remove(name)));
-      return { id };
     } catch (error) {
-      await Promise.all(saved.map((name) => this.store.remove(name)));
+      await removeUnused(this.store, saved);
       throw error;
     }
+    // Only now: from here on the new pictures are the logo, whatever happens to the old ones.
+    await removeUnused(this.store, kept.replaced);
+    return { id: kept.id };
   }
 }

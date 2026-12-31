@@ -6,7 +6,7 @@ import type { Db } from '../db/database.js';
 import { files, products } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import { makePictures, type Pictures } from '../files/pictures.js';
-import { FILES, type FileStore } from '../files/store.js';
+import { FILES, removeUnused, type FileStore } from '../files/store.js';
 import type { PictureUpload } from '../files/upload.js';
 import { field } from '../input.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
@@ -110,7 +110,7 @@ export class ProductsService {
       const [photo] = await tx.delete(files).where(eq(files.id, product.photoId)).returning();
       return photo ? [photo.storedName, photo.smallName!] : [];
     });
-    await Promise.all(names.map((name) => this.store.remove(name)));
+    await removeUnused(this.store, names);
     return {};
   }
 
@@ -128,9 +128,10 @@ export class ProductsService {
     const pictures: Pictures | undefined = upload.file && (await makePictures(upload.file, 'photo'));
     const saved: string[] = [];
     const replaced: string[] = [];
+    let id: string;
     try {
       if (pictures) for (const content of [pictures.large, pictures.small]) saved.push(await this.store.put(content));
-      const id = await this.db.transaction(async (tx) => {
+      id = await this.db.transaction(async (tx) => {
         // One save of a firm at a time, so two products cannot take one code (AC15).
         await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`products:${firmId}`}, 0))`);
         const old = await this.find(tx, firmId, target);
@@ -162,11 +163,12 @@ export class ProductsService {
         }
         return old.id;
       });
-      await Promise.all(replaced.map((name) => this.store.remove(name)));
-      return { id };
     } catch (error) {
-      await Promise.all(saved.map((name) => this.store.remove(name)));
+      await removeUnused(this.store, saved);
       throw error;
     }
+    // Only now: from here on the new pictures belong to the product, whatever happens to the old ones.
+    await removeUnused(this.store, replaced);
+    return { id };
   }
 }
