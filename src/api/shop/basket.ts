@@ -1,14 +1,14 @@
-import { dushanbeDay, isUnit, parseQuantity, unitPrice } from '@farmoish/contracts';
+import { dushanbeDay, isUnit, parseQuantity, unitPrice, type Basket, type BasketLine, type BasketSummary, type ShopFirm } from '@farmoish/contracts';
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, getTableColumns, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, lt, sql } from 'drizzle-orm';
 import { UUID } from '../admin/queries.js';
 import type { Db } from '../db/database.js';
-import { accounts, basketAdds, basketLines, products } from '../db/schema.js';
+import { accounts, basketAdds, basketLines, files, products } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import { field } from '../input.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
 import { DB } from '../tokens.js';
-import { toShopProduct, visibleProduct } from './visible.js';
+import { approvedFirm, toShopProduct, visibleProduct } from './visible.js';
 
 const text = (body: unknown, name: string) => String(field(body, name) ?? '');
 /** A price or a number of pieces the screen showed. It is only remembered, never counted with. */
@@ -30,6 +30,60 @@ export class Baskets {
 
   private today() {
     return dushanbeDay(this.clock.now());
+  }
+
+  /** The shop's lines with today's price of each, oldest first; `firmId` narrows to one basket. */
+  private async lines(shopId: string, firmId?: string): Promise<{ firm: ShopFirm; line: BasketLine }[]> {
+    const rows = await this.db
+      .select({ line: basketLines, product: getTableColumns(products), firmName: accounts.name, logoId: files.id })
+      .from(basketLines)
+      .innerJoin(accounts, and(eq(accounts.id, basketLines.firmId), approvedFirm))
+      .leftJoin(files, and(eq(files.accountId, accounts.id), eq(files.kind, 'logo')))
+      // A hidden product is joined as if it were not there: nothing of it can get out.
+      .leftJoin(products, and(eq(products.id, basketLines.productId), eq(products.hidden, false)))
+      .where(and(eq(basketLines.shopId, shopId), firmId ? eq(basketLines.firmId, firmId) : undefined))
+      .orderBy(sql`${accounts.name} collate "und-x-icu"`, accounts.id, asc(basketLines.createdAt), asc(basketLines.id));
+    const today = this.today();
+    const renamed: Promise<unknown>[] = [];
+    const result = rows.map(({ line, product: row, firmName, logoId }) => {
+      const { id, unit, quantity, seenPrice, seenPieces } = line;
+      const product = row && toShopProduct(row, today);
+      const price = product ? unitPrice(product, unit) : null;
+      const view: BasketLine = { id, unit, quantity, name: product?.name ?? line.name, product: null };
+      if (product && price !== null) {
+        view.product = { id: product.id, photoId: product.photoId, price, sum: price * quantity, piecesPerBox: unit === 'box' ? product.piecesPerBox : null };
+        if (seenPrice !== price) view.oldPrice = seenPrice;
+        if (unit === 'box' && seenPieces !== null && seenPieces !== product.piecesPerBox) view.oldPieces = seenPieces;
+      }
+      // What the shop sees now is the name it will know the product by, should it go (plan D9).
+      if (product && product.name !== line.name) renamed.push(this.db.update(basketLines).set({ name: product.name }).where(eq(basketLines.id, id)));
+      return { firm: { id: line.firmId, name: firmName, logoId }, line: view };
+    });
+    await Promise.all(renamed);
+    return result;
+  }
+
+  async list(shopId: string): Promise<{ items: BasketSummary[] }> {
+    const items: BasketSummary[] = [];
+    for (const { firm, line } of await this.lines(shopId)) {
+      let last = items.at(-1);
+      if (last?.firm.id !== firm.id) items.push((last = { firm, lines: 0, total: 0 }));
+      last.lines += 1;
+      last.total += line.product?.sum ?? 0;
+    }
+    return { items };
+  }
+
+  /** One basket, also an empty one; a firm that is not approved is P40. */
+  async one(shopId: string, firmId: string): Promise<Basket> {
+    const [row] = UUID.test(firmId)
+      ? await this.db.select({ id: accounts.id, name: accounts.name, logoId: files.id }).from(accounts)
+        .leftJoin(files, and(eq(files.accountId, accounts.id), eq(files.kind, 'logo')))
+        .where(and(eq(accounts.id, firmId), approvedFirm))
+      : [];
+    if (!row) throw new ApiError(404, 'P40');
+    const lines = (await this.lines(shopId, row.id)).map(({ line }) => line);
+    return { firm: row, lines, total: lines.reduce((sum, line) => sum + (line.product?.sum ?? 0), 0) };
   }
 
   async add(shopId: string, body: unknown): Promise<{ quantity: number }> {

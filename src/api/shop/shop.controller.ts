@@ -29,6 +29,16 @@ export class ShopController {
     return this.firms.product(session.accountId, id);
   }
 
+  @Get('baskets')
+  allBaskets(@Session() session: CurrentSession) {
+    return this.baskets.list(session.accountId);
+  }
+
+  @Get('baskets/:firmId')
+  basket(@Session() session: CurrentSession, @Param('firmId') firmId: string) {
+    return this.baskets.one(session.accountId, firmId);
+  }
+
   @Post('lines')
   add(@Session() session: CurrentSession, @Body() body: unknown) {
     return this.baskets.add(session.accountId, body);
