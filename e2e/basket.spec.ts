@@ -142,3 +142,38 @@ test('[003-AC25] one tap removes a line whose quantity was just typed', async ({
   await expect(page.getByText('Дигар нест')).toHaveCount(0);
   expect(await stored(shop.id)).toEqual([]);
 });
+
+test('[003-AC24] [003-AC25] removing one line still saves the number typed in another', async ({ page, context }) => {
+  const { shop } = await open(page, context);
+  await quantity(page, 'Чой').fill('8');
+  await line(page, 'Равған').getByRole('button', { name: 'Гирифтан' }).click();
+  await expect(line(page, 'Равған')).toHaveCount(0);
+  await expect(total(page)).toContainText('100,00 сомонӣ');
+  await expect.poll(() => stored(shop.id)).toEqual(['Чой 8']);
+});
+
+test('[003-AC25] [003-AC31] «Аз нав» after a failed removal removes the line, also with a typed number', async ({ page, context }) => {
+  const { shop } = await open(page, context);
+  await quantity(page, 'Чой').fill('8');
+  await breakApi(page);
+  await line(page, 'Чой').getByRole('button', { name: 'Гирифтан' }).click();
+  await expect(line(page, 'Чой')).toContainText('Хато шуд');
+  await expect(quantity(page, 'Чой')).toHaveValue('8');
+  await repairApi(page);
+  await line(page, 'Чой').getByRole('button', { name: 'Аз нав' }).click();
+  await expect(line(page, 'Чой')).toHaveCount(0);
+  expect(await stored(shop.id)).toEqual(['Равған 2']);
+});
+
+test('[003-AC31] a connection lost right after a saved change takes neither the basket nor the next number', async ({ page, context }) => {
+  const { firm } = await open(page, context);
+  // Whatever the page would ask for again by itself does not arrive.
+  await page.route((url) => url.pathname === `/basket/${firm.id}`, (route) => route.abort());
+  await quantity(page, 'Чой').fill('4');
+  await quantity(page, 'Чой').press('Enter');
+  await expect(line(page, 'Чой')).toContainText('50,00 сомонӣ');
+  await quantity(page, 'Чой').fill('9');
+  await page.waitForTimeout(1000);
+  await expect(quantity(page, 'Чой')).toHaveValue('9');
+  await expect(page.locator('.line')).toHaveCount(2);
+});
