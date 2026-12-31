@@ -16,6 +16,7 @@ test('[003-AC1] approved firms in the Tajik alphabet, with a logo or a sign', as
   await page.goto(`/firms?q=${word}`);
   await expect(page.locator('.product .title')).toHaveText(['Анор', 'Гул', 'Ғалла', 'Хатлон', 'Ҳисор', 'Чой', 'Ҷаҳон'].map((n) => `${n} ${word}`));
   await expect(page.locator(`img[src*="${logo}"]`)).toBeVisible();
+  await expect(page.locator('.product', { hasText: 'Гул' }).locator('.ring svg')).toBeVisible();
   await shot(page, '003-AC1');
 });
 

@@ -56,6 +56,8 @@ test('[003-AC27] other pieces per box are told on the line of a box', async ({ p
   await expect(told).toHaveCount(1);
   await expect(page.locator('.line', { hasText: 'Коробка' })).toContainText('пештар 6 буд');
   await shot(page, '003-AC27');
+  await page.locator('.line', { hasText: 'Коробка' }).getByRole('button', { name: 'Зиёд кардан' }).click();
+  await expect(told).toHaveCount(0);
 });
 
 test('[003-AC28] [003-AC29] a product that is gone stays without a sum, and counts again when it is back', async ({ page, context }) => {

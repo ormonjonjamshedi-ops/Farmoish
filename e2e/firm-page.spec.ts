@@ -22,6 +22,7 @@ plain('[003-AC6] [003-AC7] logo, name, phone and the visible products with their
   await expect(page.locator(`img[src*="${logo}"]`)).toBeVisible();
   await expect(page.locator(`a[href="tel:+992${firm.phone}"]`)).toBeVisible();
   await expect(titles(page)).toHaveText(['Равған', 'Кӯҳна']);
+  await expect(page.locator('.product img.thumb')).toHaveCount(2);
   const discounted = page.locator('.product', { hasText: 'Равған' });
   await expect(discounted.locator('s')).toHaveText('120,00 сомонӣ');
   await expect(discounted).toContainText('99,00 сомонӣ');

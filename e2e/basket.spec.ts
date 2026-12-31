@@ -106,3 +106,39 @@ test('[003-AC31] after a fault or without internet the basket and the typed numb
   await context.setOffline(false);
   expect(await stored(shop.id)).toEqual(['Равған 2', 'Чой 7']);
 });
+
+test('[003-AC24] [003-AC25] the browser’s way back shows the basket as it is now', async ({ page, context }) => {
+  const { shop, firm } = await open(page, context);
+  await quantity(page, 'Чой').fill('10');
+  await quantity(page, 'Чой').press('Enter');
+  await expect(total(page)).toContainText('323,00 сомонӣ');
+  await page.getByRole('link', { name: 'Корзина' }).click();
+  await expect(page.locator('.product', { hasText: 'Орди Ҳисор' })).toContainText('323,00 сомонӣ');
+  await page.goBack();
+  await expect(page).toHaveURL(`/basket/${firm.id}`);
+  await expect(quantity(page, 'Чой')).toHaveValue('10');
+  await expect(total(page)).toContainText('323,00 сомонӣ');
+  await page.goForward();
+  await expect(page).toHaveURL('/basket');
+  await page.getByRole('link', { name: 'Орди Ҳисор' }).click();
+  for (const name of ['Равған', 'Чой']) {
+    await line(page, name).getByRole('button', { name: 'Гирифтан' }).click();
+    await expect(line(page, name)).toHaveCount(0);
+  }
+  expect(await stored(shop.id)).toEqual([]);
+  await page.goBack();
+  await expect(page).toHaveURL('/basket');
+  await sees(page, 'P14');
+  await expect(page.locator('.product')).toHaveCount(0);
+});
+
+test('[003-AC25] one tap removes a line whose quantity was just typed', async ({ page, context }) => {
+  const { shop } = await open(page, context);
+  for (const [name, typed] of [['Чой', '8'], ['Равған', '0']] as const) {
+    await quantity(page, name).fill(typed);
+    await line(page, name).getByRole('button', { name: 'Гирифтан' }).click();
+    await expect(line(page, name)).toHaveCount(0);
+  }
+  await expect(page.getByText('Дигар нест')).toHaveCount(0);
+  expect(await stored(shop.id)).toEqual([]);
+});
