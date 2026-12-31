@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 size: L
 branch: work/2026-12-31-003-shop-search-basket
 created: 2026-12-31

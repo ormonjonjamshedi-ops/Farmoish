@@ -3,11 +3,12 @@
 Where we are. Updated by the workflow; read at session start.
 
 ## Now
-- 001 and 009 are merged into `main` (PR 1, PR 2, PR 3). 002 is in PR 4.
-- Before launch: scan 10–20 real boxes with a phone over HTTPS (002-AC4, 002-AC7).
-- Next: merge PR 4, then `/aw:spec 003` (search and basket).
+- 001, 002, 003 and 009 are merged into `main` (PR 1 … PR 5).
+- Before launch: scan 10–20 real boxes with a phone over HTTPS (002-AC4, 002-AC7, 003-AC11), look at the shop's pages with real product photos.
+- Next: `/aw:spec 004` (sending and accepting an order).
 
 ## Done
 - 001 registration, admin approval and login — 2026-12-30.
 - 009 Farmoish logo on the site — 2026-12-30.
 - 002 firm catalogue — 2026-12-31.
+- 003 shop: firms, search and basket — 2026-12-31.
