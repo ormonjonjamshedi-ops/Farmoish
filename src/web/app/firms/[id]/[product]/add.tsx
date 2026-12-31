@@ -1,6 +1,7 @@
 'use client';
 
 import { parseQuantity, unitPrice, UNITS, type MessageKey, type ShopProduct, type ShopProductPage, type Unit } from '@farmoish/contracts';
+import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { useText } from '../../../../i18n/context';
 import { callApi } from '../../../../lib/api';
@@ -14,6 +15,7 @@ const newKey = () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c
 /** Unit, quantity and «Ба корзина». One tap adds once; what was typed stays after a failure (003-AC15 … AC20). */
 export function Add({ product, inBasket }: { product: ShopProduct; inBasket: Record<Unit, number> }) {
   const t = useText();
+  const router = useRouter();
   const units = UNITS.filter((unit) => unitPrice(product, unit) !== null);
   const [unit, setUnit] = useState<Unit | undefined>(units.length === 1 ? units[0] : undefined);
   const [quantity, setQuantity] = useState('1');
@@ -46,6 +48,8 @@ export function Add({ product, inBasket }: { product: ShopProduct; inBasket: Rec
         setThere((now) => ({ ...now, [unit]: result.data.quantity }));
         setAdded(true);
         setKey(newKey());
+        // Pages the browser keeps for its way back show the basket as it was.
+        router.refresh();
         return;
       }
       // The answer may have been lost after the add worked: the shop sees what is there before it taps again (plan D6).
