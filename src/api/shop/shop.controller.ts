@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Inject, Param, Post, Put, Query } from '@nestjs/common';
 import { Session, Shop, type CurrentSession } from '../access/decorators.js';
 import { Baskets } from './basket.js';
 import { ShopFirms } from './firms.js';
@@ -42,5 +42,15 @@ export class ShopController {
   @Post('lines')
   add(@Session() session: CurrentSession, @Body() body: unknown) {
     return this.baskets.add(session.accountId, body);
+  }
+
+  @Put('lines/:id')
+  change(@Session() session: CurrentSession, @Param('id') id: string, @Body() body: unknown) {
+    return this.baskets.change(session.accountId, id, body);
+  }
+
+  @Delete('lines/:id')
+  remove(@Session() session: CurrentSession, @Param('id') id: string) {
+    return this.baskets.remove(session.accountId, id);
   }
 }

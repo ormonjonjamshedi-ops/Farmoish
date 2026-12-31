@@ -86,6 +86,38 @@ export class Baskets {
     return { firm: row, lines, total: lines.reduce((sum, line) => sum + (line.product?.sum ?? 0), 0) };
   }
 
+  /** The shop's own line; undefined when there is no such line. Another shop's is refused (AC33). */
+  private async own(shopId: string, id: string) {
+    const [line] = UUID.test(id) ? await this.db.select().from(basketLines).where(eq(basketLines.id, id)) : [];
+    if (line && line.shopId !== shopId) throw new ApiError(403, 'P26');
+    return line;
+  }
+
+  /** A new quantity. A line whose product is gone, or that is gone itself, keeps nothing (AC39). */
+  async change(shopId: string, id: string, body: unknown): Promise<Basket> {
+    const quantity = quantityFrom(body);
+    const line = await this.own(shopId, id);
+    if (!line?.productId) throw new ApiError(409, 'P41');
+    const [row] = await this.db.select(getTableColumns(products)).from(products)
+      .innerJoin(accounts, eq(accounts.id, products.firmId))
+      .where(and(eq(products.id, line.productId), visibleProduct));
+    const price = row && unitPrice(toShopProduct(row, this.today()), line.unit);
+    if (!row || price === null) throw new ApiError(409, 'P41');
+    const changed = await this.db.update(basketLines)
+      .set({ quantity, seenPrice: seen(body, 'seenPrice') ?? price!, seenPieces: line.unit === 'box' ? seen(body, 'seenPieces') ?? row.piecesPerBox : null, name: row.name })
+      .where(eq(basketLines.id, line.id))
+      .returning({ id: basketLines.id });
+    if (!changed.length) throw new ApiError(409, 'P41');
+    return this.one(shopId, line.firmId);
+  }
+
+  /** A line that is already gone counts as removed (plan D8). */
+  async remove(shopId: string, id: string) {
+    const line = await this.own(shopId, id);
+    if (line) await this.db.delete(basketLines).where(eq(basketLines.id, line.id));
+    return {};
+  }
+
   async add(shopId: string, body: unknown): Promise<{ quantity: number }> {
     const key = text(body, 'key');
     if (!UUID.test(key)) throw new ApiError(400, 'P28', { field: 'key' });
