@@ -279,7 +279,7 @@ img.ring { object-fit: contain; }
 .post-head .ring { width: 44px; height: 44px; padding: 2px; border-width: 2px; }
 .post-head span:last-child { min-width: 0; }
 .post .picture { aspect-ratio: 1; max-height: 560px; border-radius: 0; object-fit: contain; }
-.post .about { display: grid; justify-items: start; gap: 10px; padding: 16px; }
+.post .about { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 10px; padding: 16px; }
 @media (max-width: 899px) { .post { margin: 0 -16px; border-radius: 0; } }
 @media (min-width: 900px) {
   .circles { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); padding: 28px 16px; }
@@ -290,3 +290,5 @@ img.ring { object-fit: contain; }
   .posts .product { border-radius: 16px; } .posts a.title::after { border-radius: 16px; }
 }
 @media (min-width: 1200px) { .posts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.post .tag { white-space: normal; }
+@media (min-width: 900px) and (max-width: 1199px) { .columns:has(> .post) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
