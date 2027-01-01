@@ -5,7 +5,7 @@ import type { Db } from '../db/database.js';
 import { accounts, files, type Role } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import { checkDocuments, checkPhoto, type CheckedFile } from '../files/checks.js';
-import { FILES, type FileStore } from '../files/store.js';
+import { FILES, removeUnused, type FileStore } from '../files/store.js';
 import { field, langFrom } from '../input.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
 import { DB } from '../tokens.js';
@@ -85,6 +85,6 @@ export class RegisterService {
       await Promise.all(saved.map((f) => this.store.remove(f.storedName)));
       throw error;
     }
-    await Promise.all(replaced.map((name) => this.store.remove(name)));
+    await removeUnused(this.store, replaced);
   }
 }

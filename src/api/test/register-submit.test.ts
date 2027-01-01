@@ -82,6 +82,15 @@ describe('registration forms', () => {
     expect(await t.storedFiles()).toEqual([]);
   });
 
+  it('[001-AC18] a new form is taken when an old file cannot be removed from the disk', async () => {
+    await sendShop(await ticket());
+    await t.db.update(accounts).set({ status: 'rejected', rejectReason: 'Сурат норавшан' });
+    t.disk.keeps = await t.storedFiles();
+    expect(t.disk.keeps).toHaveLength(3);
+    expect((await sendFirm(await ticket(), 'Фирмаи Нав')).status).toBe(201);
+    expect(await rows()).toEqual([expect.objectContaining({ role: 'firm', status: 'pending', name: 'Фирмаи Нав' })]);
+  });
+
   it('[001-AC19] an empty field creates nothing', async () => {
     const cookie = await ticket();
     expect((await sendFirm(cookie, '   ')).body).toEqual({ code: 'P10', field: 'name' });
