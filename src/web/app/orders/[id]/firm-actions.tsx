@@ -10,31 +10,45 @@ import { Failure } from '../../../ui/send';
 import { useAct } from './act';
 import { ConfirmAsk } from './confirm';
 
-/** The firm's answer to an order: a day, another day, a return (004-AC30 … AC35). */
+type Ask = 'day' | 'return' | 'confirm' | 'take' | 'refuse';
+
+/** What the firm may do with an order: a day, another day, a return (004-AC30 … AC35), «Расондам», the answer to the shop's return (005-AC20). */
 export function FirmActions({ order }: { order: FirmOrder }) {
   const t = useText();
-  const [asking, setAsking] = useState<'day' | 'return' | 'confirm'>();
+  const [asking, setAsking] = useState<Ask>();
   const [day, setDay] = useState<string>();
   const [reason, setReason] = useState('');
   const action = useAct('firm', order);
   const { busy, failure, setFailure, wrong, setWrong, act } = action;
   const { can, days } = order;
-  if (!can.accept && !can.day && !can.return && !can.confirm) return null;
+  if (!can.accept && !can.day && !can.return && !can.confirm && !can.answer) return null;
 
-  const turn = (to?: 'day' | 'return' | 'confirm') => { setAsking(to); setFailure(undefined); setWrong(undefined); };
+  const turn = (to?: Ask) => { setAsking(to); setFailure(undefined); setWrong(undefined); };
   const choice = days && <DayChoice days={days} value={day} wrong={wrong?.code === 'P56'} onChange={(next) => { setDay(next); setWrong(undefined); }} />;
   const sendDay = (action: 'accept' | 'day') => () => (day ? act(action, { day }) : setWrong({ code: 'P56' }));
-  const giveBack = () => act('return', { reason });
+  const takeClaim = () => act('claim/accept');
   const back = <button type="button" className="button plain" disabled={busy} onClick={() => turn()}>{t.no}</button>;
 
   if (asking === 'confirm') return <ConfirmAsk side="firm" order={order} action={action} onNo={() => turn()} />;
-  if (asking === 'return') {
+  if (asking === 'take') {
     return (
       <section className="card no-print">
-        <Note code="P57" />
+        <Note code="P78" />
+        <Failure failure={failure} retry={takeClaim} />
+        <Submit type="button" busy={busy} busyText={t.sending} onClick={takeClaim}>{t.takeClaimYes}</Submit>
+        {back}
+      </section>
+    );
+  }
+  if (asking === 'return' || asking === 'refuse') {
+    const refuse = asking === 'refuse';
+    const say = () => act(refuse ? 'claim/reject' : 'return', { reason });
+    return (
+      <section className="card no-print">
+        <Note code={refuse ? 'P79' : 'P57'} />
         <TextArea label={t.reasonOptional} value={reason} error={wrong?.code} errorValues={wrong?.values} onChange={(value) => { setReason(value); setWrong(undefined); }} />
-        <Failure failure={failure} retry={giveBack} />
-        <Submit type="button" kind="danger" busy={busy} busyText={t.sending} onClick={giveBack}>{t.giveBackYes}</Submit>
+        <Failure failure={failure} retry={say} />
+        <Submit type="button" kind="danger" busy={busy} busyText={t.sending} onClick={say}>{refuse ? t.refuseClaimYes : t.giveBackYes}</Submit>
         {back}
       </section>
     );
@@ -57,6 +71,12 @@ export function FirmActions({ order }: { order: FirmOrder }) {
           {order.payment === 'credit' && <Note code="P69" tone="info" />}
           <Failure failure={failure} retry={sendDay('accept')} />
           <Submit type="button" busy={busy} busyText={t.sending} onClick={sendDay('accept')}>{t.accept}</Submit>
+        </>
+      )}
+      {can.answer && (
+        <>
+          <Submit type="button" busy={false} onClick={() => turn('take')}>{t.takeClaim}</Submit>
+          <Submit type="button" kind="danger" busy={false} onClick={() => turn('refuse')}>{t.refuseClaim}</Submit>
         </>
       )}
       {can.confirm && <Submit type="button" busy={false} onClick={() => turn('confirm')}>{t.delivered}</Submit>}
