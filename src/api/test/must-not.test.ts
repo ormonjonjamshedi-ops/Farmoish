@@ -206,7 +206,7 @@ describe('Must NOT, orders', () => {
     const [mine] = (await t.request('GET', '/api/notices', { cookie: firm.cookie })).body.items;
     for (const [role, requests] of [['shop', all.shop], ['firm', all.firm], ['admin', [...all.shop, ...all.firm]]] as const) {
       const { cookie } = await t.signIn({ role });
-      await refuses(cookie, [...requests, ['POST', '/notices/read', { lastId: mine.id }]]);
+      await refuses(cookie, [...requests, ['PUT', `/shop/orders/${id}`, {}], ['POST', `/firm/orders/${id}/return`, { version: 1, reason: 'x'.repeat(501) }], ['POST', '/notices/read', { lastId: mine.id }]]);
       const own = (await t.request('GET', '/api/notices', { cookie })).body;
       expect(JSON.stringify(own)).not.toContain('махфӣ');
       if (role !== 'admin') expect((await t.request('GET', `/api/${role}/orders`, { cookie })).body).toEqual({ items: [] });

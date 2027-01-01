@@ -96,9 +96,17 @@ test('[004-AC51] P58 with the reason on every page, and the own profile, orders 
   await as(context, page, g.shop.id, '/orders');
   await expect(page.getByText(P58)).toBeVisible();
   await shot(page, '004-AC51');
-  await as(context, page, g.firm.id, '/catalogue');
-  await expect(page.getByText(P58)).toHaveCount(1);
-  await expect(page.locator('.product')).toHaveCount(0);
+  // A blocked firm still sees and changes its catalogue; only the shops do not see it.
+  for (const path of ['/catalogue', '/catalogue/new', `/catalogue/${g.product.id}`]) {
+    await as(context, page, g.firm.id, path);
+    await expect(page, path).toHaveURL(path);
+    await expect(page.getByText(P58), path).toHaveCount(1);
+  }
+  await page.getByLabel('Номи мол').fill('Равғани нав');
+  await button(page, 'Нигоҳ доштан').click();
+  await expect(page).toHaveURL('/catalogue');
+  await expect(page.locator('.product')).toContainText('Равғани нав');
+  await shot(page, '004-AC51', '-catalogue');
 });
 
 test('[004-AC51] [004-AC52] blocked while a page is open: the next step shows P58 and sends nothing', async ({ page, context }) => {

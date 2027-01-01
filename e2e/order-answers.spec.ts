@@ -102,6 +102,18 @@ test('[004-AC34] [004-AC37] after the promised day: no other day for the firm, t
   await expect(page.locator('.tag', { hasText: 'Бекор шуд' })).toBeVisible();
 });
 
+test('[004-AC34] the promised day ended while the days stood open: P52 and no days any more', async ({ page, context }) => {
+  const g = await given(taken(1, -2));
+  await open(context, page, g, 'firm');
+  await button(page, 'Рӯзи дигар').click();
+  await choose(page, 2);
+  await db.query('update orders set delivery_day = $2 where id = $1', [g.order.id, day(-1)]);
+  await button(page, 'Нигоҳ доштан').click();
+  await sees(page, 'P52');
+  await expect(page.locator('.choice')).toHaveCount(0);
+  await offers(page, ['Возврат кардан']);
+});
+
 test('[004-AC35] returned after P57 with a reason both sides see', async ({ page, context }) => {
   const g = await given(taken(1));
   await open(context, page, g, 'firm');

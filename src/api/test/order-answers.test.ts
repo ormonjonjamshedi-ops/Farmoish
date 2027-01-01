@@ -47,6 +47,12 @@ describe('answering an order', () => {
     for (const side of ['firm', 'shop'] as const) expect(await get(side, id)).toMatchObject({ status: 'accepted', deliveryDay: '2027-01-02' });
   });
 
+  it('[004-AC31] a day the calendar does not have is refused', async () => {
+    t.clock.set('2027-02-25T08:00:00Z');
+    const id = await sent();
+    expect(await accept(id, '2027-02-30')).toMatchObject(p56);
+  });
+
   it('[004-AC31] no day, yesterday or the eighth day is refused, also around midnight in Dushanbe', async () => {
     const id = await sent();
     for (const day of ['', 'x', '2027-02-30', '2026-12-31', '2027-01-09']) expect(await accept(id, day), day).toMatchObject(p56);

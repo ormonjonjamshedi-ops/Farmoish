@@ -26,14 +26,12 @@ test("[004-AC59] another's order by a direct link: P26 and not one word of it, a
       expect(await (await page.request.get(path)).text(), `${role} ${path}`).not.toContain('махфӣ');
     }
     await page.goto(`/orders/${order.id}`);
-    // The admin has no page of orders at all: the link leads to the admin's own first page.
-    if (role === 'admin') await expect(page).toHaveURL(/\/admin\/requests$/);
-    else await sees(page, 'P26');
+    await sees(page, 'P26');
     if (role === 'firm') await shot(page, '004-AC59');
   }
 });
 
-test('[004-AC60] a visitor and an unapproved person get P26 instead of orders', async ({ page, context }) => {
+test('[004-AC60] a visitor gets P26 instead of orders, a left-over session of an unapproved person is over', async ({ page, context }) => {
   const { order } = await secretOrder();
   for (const status of [undefined, 'pending', 'rejected'] as const) {
     await context.clearCookies();
@@ -67,7 +65,7 @@ test("[004-AC61] a firm's order page names no documents of the shop, and a shop'
   }
 });
 
-test('[004-AC34] [004-AC51] a name, an address and a reason are text, never a program', async ({ page, context }) => {
+test('[004-AC35] [004-AC51] a name, an address and a reason are text, never a program', async ({ page, context }) => {
   const shop = await givenAccount({ name: CODE, address: CODE });
   const firm = await givenAccount({ role: 'firm', name: CODE });
   const order = await givenOrder(shop.id, firm.id, [await givenProduct(firm.id, { name: CODE })]);

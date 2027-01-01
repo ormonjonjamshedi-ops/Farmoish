@@ -59,6 +59,13 @@ test('[004-AC23] a product that is gone leaves the order', async ({ page, contex
   expect(await stored(s.order.id)).toMatchObject({ total: '3750', version: 2 });
 });
 
+test('[004-AC23] also an order whose every product is gone says so', async ({ page, context }) => {
+  await opened(context, page, {}, (g) => db.query('update products set hidden = true where id in ($1, $2)', [g.flour, g.oil]));
+  await sees(page, 'P51');
+  await save(page).click();
+  await sees(page, 'P54');
+});
+
 test('[004-AC24] nothing changed: the order stays as it was sent', async ({ page, context }) => {
   const s = await opened(context, page, {}, (g) => price(g.oil, 1300));
   await save(page).click();
