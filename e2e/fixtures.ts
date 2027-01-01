@@ -124,7 +124,7 @@ export const linesOf = async (shopId: string) => (await db.query<{ product_id: s
   'select product_id, quantity from basket_lines where shop_id = $1', [shopId])).rows;
 
 let orderNumber = 200_000 + Math.floor(Math.random() * 500_000);
-export interface GivenOrder { status: 'sent' | 'accepted' | 'cancelled' | 'returned' | 'done'; doneAt: Date | null; payment: 'cash' | 'card' | 'credit'; deliveryDay: string | null; acceptedOn: string | null; returnReason: string | null; minutesAgo: number }
+export interface GivenOrder { status: 'sent' | 'accepted' | 'claimed' | 'cancelled' | 'returned' | 'done'; doneAt: Date | null; payment: 'cash' | 'card' | 'credit'; deliveryDay: string | null; acceptedOn: string | null; returnReason: string | null; minutesAgo: number }
 export interface GivenOrderLine { id: string; photoId: string; name: string; code?: string | null; unit?: 'box' | 'piece'; piecesPerBox?: number | null; quantity?: number; price?: number }
 
 /** An order as it would be after sending, put straight into the database. */
@@ -148,3 +148,22 @@ export async function givenOrder(shopId: string, firmId: string, products: Given
 export const givenNotice = (accountId: string, orderId: string, code: string, change: { day?: string; reason?: string; minutesAgo?: number; read?: boolean } = {}) => db.query(
   `insert into notices (account_id, order_id, code, day, reason, created_at, read_at) values ($1,$2,$3,$4,$5, date_trunc('milliseconds', now()) - make_interval(mins => $6), case when $7 then now() end)`,
   [accountId, orderId, code, change.day ?? null, change.reason ?? null, change.minutesAgo ?? 0, change.read ?? false]);
+
+/** «Расондам» or «Гирифтам» of a side, put straight into the database. */
+export const givenConfirmed = (orderId: string, side: 'firm' | 'shop') => db.query(`update orders set ${side}_confirmed_at = now() where id = $1`, [orderId]);
+
+export interface GivenClaim {
+  state?: 'waiting' | 'accepted' | 'rejected' | 'late'; answerBy: string; comment?: string; answerReason?: string;
+  /** By the place of the line in the order. */
+  lines: { place: number; quantity: number; reason?: 'short' | 'broken' | 'wrong' }[];
+}
+/** A shop's return as the API would leave it, put straight into the database. The order's status and sum are the caller's. */
+export async function givenClaim(orderId: string, claim: GivenClaim) {
+  await db.query('update orders set claim_state = $2, claim_answer_by = $3, claim_comment = $4, claim_answer_reason = $5 where id = $1',
+    [orderId, claim.state ?? 'waiting', claim.answerBy, claim.comment ?? null, claim.answerReason ?? null]);
+  for (const line of claim.lines) {
+    await db.query(
+      `insert into order_claim_lines (order_id, line_id, quantity, reason) select $1, id, $3, $4 from order_lines where order_id = $1 and place = $2`,
+      [orderId, line.place, line.quantity, line.reason ?? 'broken']);
+  }
+}
