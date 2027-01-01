@@ -23,6 +23,7 @@ export const firmMay = (order: State, today: string) => ({
   day: order.status === 'accepted' && !over(order, today) && !touched(order),
   return: (order.status === 'sent' || order.status === 'accepted') && !order.shopConfirmedAt && !order.claimState,
   confirm: order.status === 'accepted' && !order.firmConfirmedAt,
+  answer: order.status === 'claimed',
 });
 
 /** The days the firm may name now; null when it may name none. */

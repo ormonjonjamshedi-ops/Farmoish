@@ -1,4 +1,4 @@
-import { dushanbeDay, type Claim, type FirmOrder, type OrderLine, type OrderRow, type ShopOrder } from '@farmoish/contracts';
+import { dushanbeDay, type Claim, type FirmOrder, type OrderLine, type OrderRow, type OrderStatus, type ShopOrder } from '@farmoish/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, getTableColumns } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
@@ -14,6 +14,16 @@ export type Side = 'shop' | 'firm';
 const firms = alias(accounts, 'firm');
 const shops = alias(accounts, 'shop');
 const own = { shop: orders.shopId, firm: orders.firmId };
+
+/** The goods of the накладной: after an accepted part of a return, what stays of them (005-AC27). */
+function kept(status: OrderStatus, lines: OrderLine[], claim: Claim | null): OrderLine[] {
+  if (status === 'returned' || (claim?.state !== 'accepted' && claim?.state !== 'late')) return lines;
+  const back = new Map(claim.lines.map((l) => [l.id, l.quantity]));
+  return lines.flatMap((line) => {
+    const quantity = line.quantity - (back.get(line.id) ?? 0);
+    return quantity > 0 ? [{ ...line, quantity, sum: line.price * quantity }] : [];
+  });
+}
 
 /** Orders as their two sides see them. Every read looks only at the rows of the one who asks (004-AC59). */
 @Injectable()
@@ -63,7 +73,7 @@ export class Orders {
     const lines: OrderLine[] = (await this.db.select().from(orderLines).where(eq(orderLines.orderId, order.id)).orderBy(asc(orderLines.place)))
       .map(({ id, photoId, name, code, unit, piecesPerBox, quantity, price }) => ({ id, photoId, name, code, unit, piecesPerBox, quantity, price, sum: price * quantity }));
     const claim = await this.claim(order, lines);
-    const base = { ...this.row(side, found), version: order.version, payment: order.payment, returnReason: order.returnReason, lines, claim,
+    const base = { ...this.row(side, found), version: order.version, payment: order.payment, returnReason: order.returnReason, lines: kept(order.status, lines, claim), claim,
       confirmed: { firm: order.firmConfirmedAt !== null, shop: order.shopConfirmedAt !== null } };
     const today = dushanbeDay(this.clock.now());
     // Only these fields of the other account leave: never its card, number or block (004 Must NOT).

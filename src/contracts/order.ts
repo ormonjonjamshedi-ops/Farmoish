@@ -82,7 +82,7 @@ export interface ShopOrder extends OrderBase {
 }
 export interface FirmOrder extends OrderBase {
   firm: Side; shop: Side & { address: string; lat: number; lng: number; photoId: string | null };
-  can: { accept: boolean; day: boolean; return: boolean; confirm: boolean };
+  can: { accept: boolean; day: boolean; return: boolean; confirm: boolean; answer: boolean };
   days: { first: string; last: string } | null;
 }
 export interface DraftLine {

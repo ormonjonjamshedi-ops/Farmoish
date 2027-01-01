@@ -9,7 +9,20 @@ import { CLOCK, type Clock } from '../ports/clock.js';
 import { DB } from '../tokens.js';
 import { act, type Order, type Tx } from './act.js';
 import { reasonFrom } from './reason.js';
-import { shopMay } from './rules.js';
+import { firmMay, shopMay } from './rules.js';
+
+/**
+ * What an accepted return makes of the order, whether the firm accepts it or its days pass (005-AC22, AC23, AC25).
+ * Everything back: «Возврат», goods and sum stay. A part: the rest is counted anew and both sides confirm again.
+ */
+export async function accepted(tx: Tx, order: Order, state: 'accepted' | 'late'): Promise<Partial<Order>> {
+  const lines = await tx.select({ price: orderLines.price, quantity: orderLines.quantity, back: orderClaimLines.quantity })
+    .from(orderLines).leftJoin(orderClaimLines, eq(orderClaimLines.lineId, orderLines.id))
+    .where(eq(orderLines.orderId, order.id));
+  const rest = lines.reduce((sum, l) => sum + l.price * (l.quantity - (l.back ?? 0)), 0);
+  if (!rest) return { status: 'returned', claimState: state };
+  return { status: 'accepted', claimState: state, total: rest, firmConfirmedAt: null, shopConfirmedAt: null };
+}
 
 /** The goods as they were named, whatever the order and the type they came in: the same return is the same (ADR-0014). */
 function contentOf(body: unknown) {
@@ -59,6 +72,31 @@ export class Claims {
         };
       },
       record: { action: 'claim', content: contentOf(body) },
+    });
+  }
+
+  accept(firmId: string, id: string, body: unknown) {
+    return act(this.db, this.clock, {
+      side: 'firm', accountId: firmId, id, body,
+      allowed: (order, today) => firmMay(order, today).answer,
+      next: async (order, _today, tx) => ({ change: await accepted(tx, order, 'accepted'), told: { code: 'P83' } }),
+      record: { action: 'accept', content: '' },
+    });
+  }
+
+  reject(firmId: string, id: string, body: unknown) {
+    const typed = field(body, 'reason');
+    return act(this.db, this.clock, {
+      side: 'firm', accountId: firmId, id, body,
+      allowed: (order, today) => firmMay(order, today).answer,
+      next: () => {
+        const reason = reasonFrom(body, REASON_MAX);
+        return {
+          change: { status: 'accepted', claimState: 'rejected', claimAnswerReason: reason, firmConfirmedAt: null, shopConfirmedAt: null },
+          told: { code: 'P84', reason },
+        };
+      },
+      record: { action: 'reject', content: typeof typed === 'string' ? typed.trim() : '' },
     });
   }
 }
