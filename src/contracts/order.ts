@@ -63,13 +63,22 @@ export interface OrderRow {
   id: string; number: number; name: string; sentAt: string; total: number; status: OrderStatus; deliveryDay: string | null;
 }
 export type ClaimState = 'waiting' | 'accepted' | 'rejected' | 'late';
-export interface OrderBase extends OrderRow { version: number; payment: Payment; lines: OrderLine[]; returnReason: string | null; confirmed: Confirmed }
+/** One line of a return; `id` is the line of the order. */
+export interface ClaimLine {
+  id: string; photoId: string; name: string; unit: Unit; piecesPerBox: number | null; quantity: number; reason: ClaimReason; sum: number;
+}
+/** The shop's return. `total` is what comes back, `rest` what stays; both at the order's own prices. */
+export interface Claim {
+  state: ClaimState; answerBy: string; comment: string | null; answerReason: string | null;
+  total: number; rest: number; lines: ClaimLine[];
+}
+export interface OrderBase extends OrderRow { version: number; payment: Payment; lines: OrderLine[]; returnReason: string | null; confirmed: Confirmed; claim: Claim | null }
 /** Whether each side's confirmation stands now: «Расондам» of the firm, «Гирифтам» of the shop. */
 export interface Confirmed { firm: boolean; shop: boolean }
 export interface Side { name: string; phone: string }
 export interface ShopOrder extends OrderBase {
   firm: Side; shop: Side & { address: string };
-  can: { change: boolean; cancel: boolean; confirm: boolean };
+  can: { change: boolean; cancel: boolean; confirm: boolean; claim: boolean };
 }
 export interface FirmOrder extends OrderBase {
   firm: Side; shop: Side & { address: string; lat: number; lng: number; photoId: string | null };

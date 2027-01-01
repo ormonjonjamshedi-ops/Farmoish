@@ -16,6 +16,7 @@ export const shopMay = (order: State, today: string) => ({
   change: order.status === 'sent',
   cancel: order.status === 'sent' || (order.status === 'accepted' && over(order, today) && !touched(order)),
   confirm: order.status === 'accepted' && !order.shopConfirmedAt,
+  claim: order.status === 'accepted' && !order.claimState,
 });
 export const firmMay = (order: State, today: string) => ({
   accept: order.status === 'sent',

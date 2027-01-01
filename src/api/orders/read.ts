@@ -1,10 +1,10 @@
-import { dushanbeDay, type FirmOrder, type OrderLine, type OrderRow, type ShopOrder } from '@farmoish/contracts';
+import { dushanbeDay, type Claim, type FirmOrder, type OrderLine, type OrderRow, type ShopOrder } from '@farmoish/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, getTableColumns } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { UUID } from '../admin/queries.js';
 import type { Db } from '../db/database.js';
-import { accounts, files, orderLines, orders } from '../db/schema.js';
+import { accounts, files, orderClaimLines, orderLines, orders } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
 import { DB } from '../tokens.js';
@@ -38,6 +38,21 @@ export class Orders {
     return { items: (await this.rows(side, accountId)).map((row) => this.row(side, row)) };
   }
 
+  /** The shop's return with its goods, worked out beside the lines as they were sent (ADR-0013). */
+  private async claim(order: typeof orders.$inferSelect, lines: OrderLine[]): Promise<Claim | null> {
+    if (!order.claimState) return null;
+    const back = new Map((await this.db.select().from(orderClaimLines).where(eq(orderClaimLines.orderId, order.id))).map((l) => [l.lineId, l]));
+    const claimed = lines.flatMap(({ id, photoId, name, unit, piecesPerBox, price }) => {
+      const line = back.get(id);
+      return line ? [{ id, photoId, name, unit, piecesPerBox, quantity: line.quantity, reason: line.reason, sum: price * line.quantity }] : [];
+    });
+    const total = claimed.reduce((sum, line) => sum + line.sum, 0);
+    return {
+      state: order.claimState, answerBy: order.claimAnswerBy!, comment: order.claimComment, answerReason: order.claimAnswerReason,
+      total, rest: lines.reduce((sum, line) => sum + line.sum, 0) - total, lines: claimed,
+    };
+  }
+
   async one(side: 'shop', accountId: string, id: string): Promise<ShopOrder>;
   async one(side: 'firm', accountId: string, id: string): Promise<FirmOrder>;
   async one(side: Side, accountId: string, id: string): Promise<ShopOrder | FirmOrder> {
@@ -47,7 +62,8 @@ export class Orders {
     const { order, firm, shop } = found;
     const lines: OrderLine[] = (await this.db.select().from(orderLines).where(eq(orderLines.orderId, order.id)).orderBy(asc(orderLines.place)))
       .map(({ id, photoId, name, code, unit, piecesPerBox, quantity, price }) => ({ id, photoId, name, code, unit, piecesPerBox, quantity, price, sum: price * quantity }));
-    const base = { ...this.row(side, found), version: order.version, payment: order.payment, returnReason: order.returnReason, lines,
+    const claim = await this.claim(order, lines);
+    const base = { ...this.row(side, found), version: order.version, payment: order.payment, returnReason: order.returnReason, lines, claim,
       confirmed: { firm: order.firmConfirmedAt !== null, shop: order.shopConfirmedAt !== null } };
     const today = dushanbeDay(this.clock.now());
     // Only these fields of the other account leave: never its card, number or block (004 Must NOT).

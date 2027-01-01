@@ -39,6 +39,8 @@ export async function dealsOf(t: TestApp) {
     for (const { price = 1000, quantity = 1 } of items) {
       const product = await o.product({ piecePrice: price }, firm.account.id);
       await o.add(product.id, { quantity, seenPrice: price });
+      // So the lines stand in the order they were added in.
+      t.clock.advance(1);
     }
     const basket = await o.call('GET', `/baskets/${firm.account.id}`);
     const seen = (basket.body.lines as BasketLine[]).map((l) => ({ id: l.id, quantity: l.quantity, price: l.product!.price, pieces: l.product!.piecesPerBox }));

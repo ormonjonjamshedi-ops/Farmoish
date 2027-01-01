@@ -48,7 +48,7 @@ describe('the shop returns goods', () => {
 
   it('[005-AC16] a quantity that is not a whole number from 1 to the ordered one', async () => {
     const o = await accepted();
-    for (const quantity of ['', '0', '1.5', 'x', -1, 6, undefined]) {
+    for (const quantity of ['', '0', '1.5', 'x', -1, 6, null]) {
       expect(await d.by('shop', 'claim', o.id, { lines: [line(o.big, quantity)] }), String(quantity)).toMatchObject({ status: 400, body: { code: 'P76', params: { count: '5' } } });
     }
     expect(await d.by('shop', 'claim', o.id, { lines: [line(o.big, '5'), line(o.small, 3)] })).toMatchObject({ body: { code: 'P76', params: { count: '2' } } });
@@ -57,7 +57,7 @@ describe('the shop returns goods', () => {
 
   it('[005-AC17] no reason, or one that is not there', async () => {
     const o = await accepted();
-    for (const reason of [undefined, '', 'x']) expect(await d.by('shop', 'claim', o.id, { lines: [line(o.big, 1, reason)] })).toMatchObject(refused('P77'));
+    for (const reason of [null, '', 'x']) expect(await d.by('shop', 'claim', o.id, { lines: [line(o.big, 1, reason)] })).toMatchObject(refused('P77'));
   });
 
   it('[005-AC18] a comment of 500 signs passes, 501 do not', async () => {
