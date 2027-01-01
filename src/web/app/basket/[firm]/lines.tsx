@@ -41,14 +41,21 @@ export function Lines({ basket }: { basket: Basket }) {
     take(read);
   });
 
-  function seen(): Seen[] | null {
-    const shown = now.current.flatMap((line) => {
-      if (!line.product) return [];
-      const text = typed.current.get(line.id);
-      const quantity = text === undefined ? line.quantity : parseQuantity(text);
-      return [{ id: line.id, quantity: quantity!, price: line.product.price, pieces: line.product.piecesPerBox }];
-    });
-    return shown.some((s) => s.quantity === null) ? null : shown;
+  /**
+   * Keeps the prices on the screen at the moment of the press. A quantity still being saved may bring newer ones, which the
+   * shop has not seen: the API then finds the difference and nothing is sent (004-AC10).
+   */
+  function look() {
+    const shown = now.current;
+    return (): Seen[] | null => {
+      const seen = shown.flatMap(({ id, product }) => {
+        const line = now.current.find((l) => l.id === id);
+        if (!product || !line) return [];
+        const text = typed.current.get(id);
+        return [{ id, quantity: text === undefined ? line.quantity : parseQuantity(text), price: product.price, pieces: product.piecesPerBox }];
+      });
+      return seen.every((s): s is Seen => s.quantity !== null) ? seen : null;
+    };
   }
 
   async function readBasket(code: MessageKey): Promise<ApiFailure | void> {
@@ -64,6 +71,8 @@ export function Lines({ basket }: { basket: Basket }) {
   async function readAgain(id: string): Promise<ApiFailure | void> {
     const read = await callApi<Basket>('GET', `/shop/baskets/${basket.firm.id}`);
     if (!read.ok) return read;
+    // What was read anew is another sending, also after an answer that was lost (004-AC12).
+    key.current = '';
     take(read.data);
     // A line that is still there says it itself.
     setLost(!read.data.lines.some((l) => l.id === id));
@@ -85,7 +94,7 @@ export function Lines({ basket }: { basket: Basket }) {
       <p className="card total">{t.total}: <b>{money(t, lines.reduce((sum, l) => sum + (l.product?.sum ?? 0), 0))}</b></p>
       {lines.some((l) => l.product) && (
         <SendOrder firmId={basket.firm.id} payments={payments} someGone={lines.some((l) => !l.product)}
-          sendKey={() => (key.current ||= newKey())} seen={seen} onChanged={readBasket} onSend={() => setChanged(undefined)} />
+          sendKey={() => (key.current ||= newKey())} look={look} onChanged={readBasket} onSend={() => setChanged(undefined)} />
       )}
     </>
   );

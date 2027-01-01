@@ -17,15 +17,15 @@ interface Props {
   someGone: boolean;
   /** The key of this sending: the same until the basket is read anew. */
   sendKey: () => string;
-  /** The lines as the screen shows them now; null when a field holds no valid number. */
-  seen: () => Seen[] | null;
+  /** Called at the press: keeps what the screen shows. Its answer gives the lines once all is saved; null when a field holds no valid number. */
+  look: () => () => Seen[] | null;
   /** The basket is not what the screen shows: it is read again, and `code` says why. */
   onChanged: (code: MessageKey) => Promise<ApiFailure | void>;
   onSend: () => void;
 }
 
 /** The choice of payment and «Фиристодан» under the basket (004-AC4 … AC13). */
-export function SendOrder({ firmId, payments, someGone, sendKey, seen, onChanged, onSend }: Props) {
+export function SendOrder({ firmId, payments, someGone, sendKey, look, onChanged, onSend }: Props) {
   const t = useText();
   const router = useRouter();
   const [payment, setPayment] = useState<Payment>();
@@ -36,6 +36,7 @@ export function SendOrder({ firmId, payments, someGone, sendKey, seen, onChanged
   const chosen = payment && payments.includes(payment) ? payment : undefined;
 
   function press() {
+    const seen = look();
     // A number still in its field is saved first, as if the shop had left the field (plan D14).
     (document.activeElement as HTMLElement | null)?.blur();
     setWrong(undefined);

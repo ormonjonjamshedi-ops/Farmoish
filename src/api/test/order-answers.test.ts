@@ -49,6 +49,9 @@ describe('answering an order', () => {
 
   it('[004-AC31] a day the calendar does not have is refused', async () => {
     t.clock.set('2027-02-25T08:00:00Z');
+    // The sessions of 1 January are over by then.
+    o = await ordersOf(t);
+    firm = await t.signIn({ role: 'firm' });
     const id = await sent();
     expect(await accept(id, '2027-02-30')).toMatchObject(p56);
   });

@@ -2,7 +2,7 @@ import type { FirmOrder, ShopOrder } from '@farmoish/contracts';
 import { redirect } from 'next/navigation';
 import { currentLang } from '../../../i18n/lang';
 import { ui } from '../../../i18n/ui';
-import { currentAccount, homeOf, readApi } from '../../../lib/server-api';
+import { currentAccount, readApi } from '../../../lib/server-api';
 import { AppShell } from '../../../ui/app-shell';
 import { Note } from '../../../ui/parts';
 import { FirmActions } from './firm-actions';
@@ -11,7 +11,7 @@ import { ShopActions } from './shop-actions';
 
 export default async function Order({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sent?: string; changed?: string; moved?: string }> }) {
   const me = await currentAccount();
-  if (me.role === 'admin') redirect(homeOf(me));
+  if (me.role === 'admin') redirect('/no-access');
   const lang = await currentLang();
   const order = await readApi<ShopOrder | FirmOrder>(`/${me.role}/orders/${encodeURIComponent((await params).id)}`);
   const { sent, changed, moved } = await searchParams;

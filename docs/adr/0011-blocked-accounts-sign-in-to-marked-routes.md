@@ -20,3 +20,7 @@ catalogue, basket) stay as they are, so a blocked firm disappears from them with
 ## Consequences
 A new route is closed to blocked accounts until someone decides otherwise; 005–007 must mark their routes. A test walks all routes and
 compares the open ones with a written list. Places that treat «not approved» as «may register again» must name `blocked` too.
+
+## Correction, 2027-01-01 (found in the review of 004)
+The basket did need code: it looks for a known firm, approved or blocked, so the lines of a blocked firm stay and say «Дигар нест»
+(004-AC53). Only the firm list and the catalogue stay as they were.

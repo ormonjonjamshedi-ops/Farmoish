@@ -1,4 +1,4 @@
-import { dushanbeDay, REASON_MAX, type MessageKey } from '@farmoish/contracts';
+import { dushanbeDay, isDay, REASON_MAX, type MessageKey } from '@farmoish/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import { UUID } from '../admin/queries.js';
@@ -49,8 +49,7 @@ export class Answers {
   private dayFrom(body: unknown, order: Order, today: string) {
     const day = field(body, 'day');
     const days = daysFor(order, today)!;
-    const real = typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(`${day}T00:00:00Z`));
-    if (!real || day < days.first || day > days.last) throw new ApiError(400, 'P56', { field: 'day' });
+    if (typeof day !== 'string' || !isDay(day) || day < days.first || day > days.last) throw new ApiError(400, 'P56', { field: 'day' });
     return day;
   }
 
@@ -70,9 +69,11 @@ export class Answers {
   }
 
   giveBack(firmId: string, id: string, body: unknown) {
-    const reason = reasonFrom(body, REASON_MAX);
-    return this.act('firm', firmId, id, body, (order, today) => firmMay(order, today).return,
-      () => ({ change: { status: 'returned', returnReason: reason }, told: { code: 'P66', reason } }));
+    // The reason is read once the order is known to be the firm's own: another's is P26 whatever was sent (004-AC59).
+    return this.act('firm', firmId, id, body, (order, today) => firmMay(order, today).return, () => {
+      const reason = reasonFrom(body, REASON_MAX);
+      return { change: { status: 'returned', returnReason: reason }, told: { code: 'P66', reason } };
+    });
   }
 
   cancel(shopId: string, id: string, body: unknown) {

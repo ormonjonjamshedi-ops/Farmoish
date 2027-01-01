@@ -56,7 +56,6 @@ export async function requireAdmin() {
 export async function requireFirm() {
   const me = await currentAccount();
   if (me.role !== 'firm') redirect('/no-access');
-  if (me.blockReason) redirect('/blocked');
   return me;
 }
 

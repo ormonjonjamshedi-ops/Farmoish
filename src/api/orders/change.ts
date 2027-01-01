@@ -56,7 +56,6 @@ export class Changing {
   }
 
   async change(shopId: string, id: string, body: unknown): Promise<{ changed: boolean }> {
-    const seen = seenFrom(body, 'P53');
     const list = field(body, 'gone');
     const gone = Array.isArray(list) ? list.map(String) : [];
     const payment = field(body, 'payment');
@@ -64,6 +63,7 @@ export class Changing {
     const { changed, names } = await this.db.transaction(async (tx) => {
       const { order, payments, lines } = await this.open(tx, shopId, id, true);
       if (field(body, 'version') !== order.version) throw new ApiError(409, 'P52');
+      const seen = seenFrom(body, 'P53');
       // What the screen offered must still be offered at the same price, and what it showed as gone still gone (D3).
       const kept = seen.map((shown) => {
         const found = lines.find(({ line }) => line.id === shown.id);

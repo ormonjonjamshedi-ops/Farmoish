@@ -36,7 +36,7 @@ export function FirmActions({ order }: { order: FirmOrder }) {
       </section>
     );
   }
-  if (asking === 'day') {
+  if (asking === 'day' && can.day) {
     return (
       <section className="card no-print">
         {choice}

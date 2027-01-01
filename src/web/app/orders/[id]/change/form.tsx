@@ -65,7 +65,7 @@ export function ChangeForm({ draft }: { draft: OrderDraft }) {
       <p className="card total">{t.total}: <b>{money(t, sold.reduce((sum, line) => sum + line.now.price * (line.quantity ?? 0), 0))}</b></p>
       <section className="card">
         <PaymentChoice payments={now.payments} value={chosen} error={problem === 'P49' ? problem : undefined} onChange={(next) => { setPayment(next); setProblem(undefined); }} />
-        {gone.length > 0 && sold.length > 0 && <p className="muted"><Message code="P51" /></p>}
+        {gone.length > 0 && <p className="muted"><Message code="P51" /></p>}
         <FieldError id="change-error" code={problem === 'P54' ? problem : undefined} />
         <Failure failure={failure} retry={save} />
         <Submit type="button" busy={busy || moving} busyText={t.sending} onClick={save}>{t.save}</Submit>
