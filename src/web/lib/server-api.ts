@@ -31,12 +31,12 @@ export async function readApi<T>(path: string): Promise<T> {
   throw new Error(`API answered ${response.status}`);
 }
 
-/** A page of something that may be gone: its P31 or P40 comes back instead of the data. */
-export async function readFound<T>(path: string): Promise<{ data: T; missing?: undefined } | { data?: undefined; missing: MessageKey }> {
+/** A page of something that may be gone: its P31 or P40 comes back instead of the data. `status` is the answer that means it. */
+export async function readFound<T>(path: string, status = 404): Promise<{ data: T; missing?: undefined } | { data?: undefined; missing: MessageKey }> {
   const response = await askApi(path);
   if (response.ok) return { data: (await response.json()) as T };
   const refusal = (await response.json().catch(() => ({}))) as Partial<ApiFailure>;
-  if (response.status === 404 && refusal.code) return { missing: refusal.code };
+  if (response.status === status && refusal.code) return { missing: refusal.code };
   const to = refusedTo(response.status, refusal);
   if (to) redirect(to);
   throw new Error(`API answered ${response.status}`);

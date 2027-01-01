@@ -1,4 +1,5 @@
 import type { FirmOrder, Lang, ShopOrder } from '@farmoish/contracts';
+import type { ReactNode } from 'react';
 import { ui } from '../../../i18n/ui';
 import { showDate, showDay, showPhone } from '../../../lib/format';
 import { PAY_LABEL } from '../../../lib/pay-label';
@@ -12,8 +13,8 @@ import { PrintButton } from './print';
 
 const Phone = ({ phone }: { phone: string }) => <a className="link" href={`tel:${phone}`}>{showPhone(phone)}</a>;
 
-/** The накладной: the order as it was sent, and the other side (004-AC14 … AC18). */
-export function DeliveryNote({ order, side, lang }: { order: ShopOrder | FirmOrder; side: 'shop' | 'firm'; lang: Lang }) {
+/** The накладной: the order as it was sent, and the other side (004-AC14 … AC18). `children` are the actions, under the sum. */
+export function DeliveryNote({ order, side, lang, children }: { order: ShopOrder | FirmOrder; side: 'shop' | 'firm'; lang: Lang; children?: ReactNode }) {
   const t = ui[lang];
   const shop = (
     <section className="card" key="shop">
@@ -65,6 +66,7 @@ export function DeliveryNote({ order, side, lang }: { order: ShopOrder | FirmOrd
           </ul>
           <p className="total">{t.total}: <b>{money(t, order.total)}</b></p>
         </section>
+        {children}
       </div>
       <div className="stack">{side === 'firm' ? [shop, firm] : [firm, shop]}</div>
     </div>
