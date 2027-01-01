@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 size: L
 branch: work/2027-01-01-005-delivery-return
 created: 2027-01-01
