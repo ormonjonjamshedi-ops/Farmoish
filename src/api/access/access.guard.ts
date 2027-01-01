@@ -7,7 +7,7 @@ import { accounts, sessions } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
 import { DB } from '../tokens.js';
-import { ACCESS, ALLOW_TEMPORARY, type Access, type CurrentSession } from './decorators.js';
+import { ACCESS, ALLOW_BLOCKED, ALLOW_TEMPORARY, type Access, type CurrentSession } from './decorators.js';
 import { hashToken, readCookie } from './token.js';
 
 @Injectable()
@@ -34,9 +34,11 @@ export class AccessGuard implements CanActivate {
       .from(sessions)
       .innerJoin(accounts, eq(accounts.id, sessions.accountId))
       .where(eq(sessions.tokenHash, tokenHash));
-    if (!row || row.session.revokedAt || row.session.endsAt <= this.clock.now() || row.account.status !== 'approved') {
+    if (!row || row.session.revokedAt || row.session.endsAt <= this.clock.now() || (row.account.status !== 'approved' && row.account.status !== 'blocked')) {
       throw new ApiError(401, 'P26', { reason: 'ended' });
     }
+    const blocked = row.account.status === 'blocked';
+    if (blocked && !this.reflector.getAllAndOverride<boolean>(ALLOW_BLOCKED, targets)) throw new ApiError(403, 'P26', { reason: 'blocked' });
     if ((access === 'admin' || access === 'firm' || access === 'shop') && row.account.role !== access) throw new ApiError(403, 'P26');
     if (row.account.passwordIsTemporary && !this.reflector.getAllAndOverride<boolean>(ALLOW_TEMPORARY, targets)) {
       throw new ApiError(403, 'P26');
@@ -47,6 +49,7 @@ export class AccessGuard implements CanActivate {
       role: row.account.role,
       phone: row.account.phone,
       passwordIsTemporary: row.account.passwordIsTemporary,
+      blocked,
     };
     return true;
   }

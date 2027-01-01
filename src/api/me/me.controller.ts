@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Inject, Put, Req, Res } from '@nestjs/common';
 import { asc, eq } from 'drizzle-orm';
 import type { Request, Response } from 'express';
-import { AllowTemporaryPassword, Firm, Session, SignedIn, type CurrentSession } from '../access/decorators.js';
+import { AllowBlocked, AllowTemporaryPassword, Firm, Session, SignedIn, type CurrentSession } from '../access/decorators.js';
 import type { Db } from '../db/database.js';
 import { accounts, files } from '../db/schema.js';
 import { readPicture } from '../files/upload.js';
@@ -16,9 +16,11 @@ export class MeController {
   @Get()
   @SignedIn()
   @AllowTemporaryPassword()
+  @AllowBlocked()
   async me(@Session() session: CurrentSession) {
     const [account] = await this.db.select().from(accounts).where(eq(accounts.id, session.accountId));
-    const own = { role: account!.role, name: account!.name, phone: account!.phone, lang: account!.lang, mustSetPassword: account!.passwordIsTemporary };
+    const own = { role: account!.role, name: account!.name, phone: account!.phone, lang: account!.lang, mustSetPassword: account!.passwordIsTemporary,
+      ...(account!.status === 'blocked' && { blockReason: account!.blockReason }) };
     if (account!.role === 'firm') return { ...own, logo: await this.logos.of(account!.id) };
     if (account!.role !== 'shop') return own;
     const attached = await this.db.select().from(files).where(eq(files.accountId, account!.id)).orderBy(asc(files.originalName));
@@ -32,6 +34,7 @@ export class MeController {
 
   @Put('logo')
   @Firm()
+  @AllowBlocked()
   async logo(@Session() session: CurrentSession, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
     return this.logos.set(session.accountId, await readPicture(request, response, 'logo'));
   }
@@ -39,6 +42,7 @@ export class MeController {
   @Put('lang')
   @SignedIn()
   @AllowTemporaryPassword()
+  @AllowBlocked()
   async lang(@Body() body: unknown, @Session() session: CurrentSession) {
     await this.db.update(accounts).set({ lang: langFrom(body) }).where(eq(accounts.id, session.accountId));
     return {};

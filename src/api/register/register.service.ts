@@ -66,7 +66,7 @@ export class RegisterService {
         await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`account:${phone}`}, 0))`);
         const [old] = await tx.select().from(accounts).where(eq(accounts.phone, phone)).for('update');
         if (old?.status === 'pending') throw new ApiError(409, 'P07');
-        if (old?.status === 'approved') throw new ApiError(409, 'P08');
+        if (old?.status === 'approved' || old?.status === 'blocked') throw new ApiError(409, 'P08');
         if (old) {
           const oldFiles = await tx.select({ name: files.storedName }).from(files).where(eq(files.accountId, old.id));
           replaced.push(...oldFiles.map((f) => f.name));

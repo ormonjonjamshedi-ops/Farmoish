@@ -1,11 +1,12 @@
+import type { ContactApp, MessageKey, OrderStatus, Payment, Unit } from '@farmoish/contracts';
 import { sql } from 'drizzle-orm';
-import { boolean, check, date, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, check, date, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
 const id = () => uuid('id').primaryKey().defaultRandom();
 
 export type Role = 'firm' | 'shop' | 'admin';
-export type Status = 'pending' | 'approved' | 'rejected';
+export type Status = 'pending' | 'approved' | 'rejected' | 'blocked';
 export type SmsState = 'none' | 'sending' | 'sent' | 'failed';
 export type CodePurpose = 'register' | 'reset' | 'admin_login';
 export type TicketKind = 'register' | 'login' | 'reset';
@@ -21,6 +22,11 @@ export const accounts = pgTable('accounts', {
   lat: doublePrecision('lat'),
   lng: doublePrecision('lng'),
   rejectReason: text('reject_reason'),
+  blockReason: text('block_reason'),
+  /** A firm's card, and the WhatsApp or Telegram number a receipt goes to (R-046). */
+  cardNumber: text('card_number'),
+  contactApp: text('contact_app').$type<ContactApp>(),
+  contactPhone: text('contact_phone'),
   lang: text('lang').$type<'tg' | 'ru'>(),
   passwordHash: text('password_hash'),
   passwordIsTemporary: boolean('password_is_temporary').notNull().default(false),
@@ -94,6 +100,63 @@ export const basketAdds = pgTable('basket_adds', {
   key: uuid('key').notNull(),
   createdAt: time('created_at').notNull(),
 }, (table) => [primaryKey({ columns: [table.shopId, table.key] })]);
+
+/** A copy of what was sent (ADR-0010). Nothing here follows the product after sending. */
+export const orders = pgTable('orders', {
+  id: id(),
+  number: integer('number').notNull().unique(),
+  shopId: uuid('shop_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  firmId: uuid('firm_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  /** Made by the basket page: one send, one order (004-AC12). */
+  sendKey: uuid('send_key').notNull(),
+  status: text('status').$type<OrderStatus>().notNull(),
+  payment: text('payment').$type<Payment>().notNull(),
+  total: bigint('total', { mode: 'number' }).notNull(),
+  /** Every change raises it; an action names the version it saw. */
+  version: integer('version').notNull().default(1),
+  sentAt: time('sent_at').notNull(),
+  acceptedOn: date('accepted_on', { mode: 'string' }),
+  deliveryDay: date('delivery_day', { mode: 'string' }),
+  returnReason: text('return_reason'),
+  doneAt: time('done_at'),
+}, (table) => [
+  unique('orders_send').on(table.shopId, table.sendKey),
+  index('orders_of_shop').on(table.shopId, table.sentAt),
+  index('orders_of_firm').on(table.firmId, table.sentAt),
+  check('orders_status', sql`${table.status} in ('sent', 'accepted', 'cancelled', 'returned', 'done')`),
+  check('orders_payment', sql`${table.payment} in ('cash', 'card', 'credit')`),
+  check('orders_number', sql`${table.number} between 100000 and 999999`),
+]);
+
+export const orderLines = pgTable('order_lines', {
+  id: id(),
+  orderId: uuid('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  place: integer('place').notNull(),
+  /** Empty when the product was deleted. */
+  productId: uuid('product_id').references(() => products.id, { onDelete: 'set null' }),
+  photoId: uuid('photo_id').notNull().references(() => files.id),
+  name: text('name').notNull(),
+  code: text('code'),
+  unit: text('unit').$type<Unit>().notNull(),
+  piecesPerBox: integer('pieces_per_box'),
+  quantity: integer('quantity').notNull(),
+  price: integer('price').notNull(),
+}, (table) => [
+  index('order_lines_of').on(table.orderId, table.place),
+  check('order_lines_unit', sql`${table.unit} in ('box', 'piece')`),
+  check('order_lines_quantity', sql`${table.quantity} between 1 and 10000`),
+]);
+
+export const notices = pgTable('notices', {
+  id: id(),
+  accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  orderId: uuid('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  code: text('code').$type<MessageKey>().notNull(),
+  day: date('day', { mode: 'string' }),
+  reason: text('reason'),
+  createdAt: time('created_at').notNull(),
+  readAt: time('read_at'),
+}, (table) => [index('notices_of').on(table.accountId, table.createdAt)]);
 
 export const phoneCodes = pgTable('phone_codes', {
   id: id(),
