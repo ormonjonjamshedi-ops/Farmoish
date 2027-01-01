@@ -9,6 +9,7 @@ import { ApiError } from '../errors.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
 import { DB } from '../tokens.js';
 import { daysFor, firmMay, shopMay } from './rules.js';
+import { settle } from './settle.js';
 
 export type Side = 'shop' | 'firm';
 const firms = alias(accounts, 'firm');
@@ -45,6 +46,7 @@ export class Orders {
   }
 
   async list(side: Side, accountId: string): Promise<{ items: OrderRow[] }> {
+    await settle(this.db, this.clock, eq(own[side], accountId));
     return { items: (await this.rows(side, accountId)).map((row) => this.row(side, row)) };
   }
 
@@ -66,6 +68,7 @@ export class Orders {
   async one(side: 'shop', accountId: string, id: string): Promise<ShopOrder>;
   async one(side: 'firm', accountId: string, id: string): Promise<FirmOrder>;
   async one(side: Side, accountId: string, id: string): Promise<ShopOrder | FirmOrder> {
+    if (UUID.test(id)) await settle(this.db, this.clock, and(eq(orders.id, id), eq(own[side], accountId))!);
     const [found] = UUID.test(id) ? await this.rows(side, accountId, id) : [];
     // An order that is not there reads like another's: neither is told apart.
     if (!found) throw new ApiError(403, 'P26');

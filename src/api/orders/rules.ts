@@ -2,7 +2,7 @@ import { deliveryDays, type ClaimState, type OrderStatus } from '@farmoish/contr
 
 export interface State {
   status: OrderStatus; acceptedOn: string | null; deliveryDay: string | null;
-  firmConfirmedAt: Date | null; shopConfirmedAt: Date | null; claimState: ClaimState | null;
+  firmConfirmedAt: Date | null; shopConfirmedAt: Date | null; claimState: ClaimState | null; claimAnswerBy: string | null;
 }
 
 /** The promised day is over once today (in Dushanbe) is later than it (plan D9). */
@@ -23,7 +23,7 @@ export const firmMay = (order: State, today: string) => ({
   day: order.status === 'accepted' && !over(order, today) && !touched(order),
   return: (order.status === 'sent' || order.status === 'accepted') && !order.shopConfirmedAt && !order.claimState,
   confirm: order.status === 'accepted' && !order.firmConfirmedAt,
-  answer: order.status === 'claimed',
+  answer: order.status === 'claimed' && today <= order.claimAnswerBy!,
 });
 
 /** The days the firm may name now; null when it may name none. */

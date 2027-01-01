@@ -47,6 +47,8 @@ describe('a return nobody answered', () => {
   it('[005-AC26] after a late acceptance both confirm anew', async () => {
     const o = await claimed();
     t.clock.set(AFTER);
+    // A page opened now shows the order as settled; an older one gets П-52 like after any change.
+    await d.get('firm', o.id);
     expect(await d.by('firm', 'confirm', o.id)).toMatchObject(ok);
     expect(await d.by('shop', 'confirm', o.id)).toMatchObject(ok);
     expect(await d.stored(o.id)).toMatchObject({ status: 'done', claimState: 'late', total: 3000 });

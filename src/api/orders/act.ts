@@ -9,6 +9,7 @@ import { field } from '../input.js';
 import { notify } from '../notices/notices.js';
 import type { Clock } from '../ports/clock.js';
 import type { Side } from './read.js';
+import { settle } from './settle.js';
 
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 export type Order = typeof orders.$inferSelect;
@@ -29,6 +30,8 @@ export interface Action {
 
 /** One move of an order's status. It names the version it saw and holds the order until the end (ADR-0010). */
 export async function act(db: Db, clock: Clock, { side, accountId, id, body, allowed, next, record }: Action) {
+  // Apart from the move itself: a move refused afterwards must not undo it.
+  if (UUID.test(id)) await settle(db, clock, and(eq(orders.id, id), eq(own[side], accountId))!);
   await db.transaction(async (tx) => {
     const [order] = UUID.test(id)
       ? await tx.select().from(orders).where(and(eq(orders.id, id), eq(own[side], accountId))).for('update')
