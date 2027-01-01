@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { givenAccount, givenFile, givenLine, givenProduct, lastCode, newPhone, signIn } from './fixtures.js';
+import { dushanbeDay } from '../src/contracts/product.js';
+import { givenAccount, givenCard, givenFile, givenLine, givenNotice, givenOrder, givenProduct, lastCode, newPhone, signIn } from './fixtures.js';
 import { fakeTiles } from './helpers.js';
 
 const LONG = 'Ҷамъиятидорииномаҳдуд'.repeat(9);
@@ -11,7 +12,7 @@ async function fits(page: Page, name: string) {
     await page.setViewportSize({ width, height: 844 });
     const out = await page.evaluate(() => {
       const wide = document.documentElement.scrollWidth - window.innerWidth;
-      const sticking = [...document.querySelectorAll('.button, .tag, .status .name, .lang button, h1, h2, dd, .title, .price, .text, .note, .error, .content, .card, .board')]
+      const sticking = [...document.querySelectorAll('.button, .tag, .status .name, .lang button, h1, h2, dd, .title, .price, .text, .note, .error, .content, .card, .board, .notice, .month, .choice, .order-line, .bell, .unread-count, .fact')]
         .filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' && e.clientWidth > 0)
         .map((e) => `${e.className || e.tagName}: ${e.textContent!.slice(0, 40)}`);
       return { wide: Math.max(0, wide), sticking };
@@ -130,6 +131,53 @@ for (const lang of ['tg', 'ru'] as const) {
       await page.locator('form.card button[type=submit]').click();
       await expect(page.locator('.error').first()).toBeVisible();
       await fits(page, 'a product without a unit');
+    });
+
+    test(`[004-AC14] [004-AC19] [004-AC45] orders, notifications and blocking fit, also with names of 100 characters, ${lang}`, async ({ page, context }) => {
+      const name = LONG.slice(0, 100);
+      const day = (after: number) => dushanbeDay(new Date(Date.now() + after * 86_400_000));
+      const firm = await givenAccount({ lang, role: 'firm', name });
+      const shop = await givenAccount({ lang, name, address: LONG });
+      await givenCard(firm.id);
+      const product = { ...(await givenProduct(firm.id, { name })), code: 'W'.repeat(50), unit: 'box' as const, piecesPerBox: 10_000, quantity: 10_000, price: 99_999_999 };
+      const fresh = await givenOrder(shop.id, firm.id, [product, { ...product, unit: 'piece', piecesPerBox: null }], { payment: 'credit' });
+      const taken = await givenOrder(shop.id, firm.id, [product], { status: 'accepted', acceptedOn: day(-3), deliveryDay: day(-1) });
+      const open = await givenOrder(shop.id, firm.id, [product], { status: 'accepted', acceptedOn: day(0), deliveryDay: day(1) });
+      const back = await givenOrder(shop.id, firm.id, [product], { status: 'returned', returnReason: 'Ш'.repeat(500) });
+      for (let k = 0; k < 100; k += 1) await givenNotice(shop.id, back.id, 'P66', { reason: 'Ш'.repeat(500), minutesAgo: k });
+      await givenNotice(firm.id, fresh.id, 'P61');
+      await givenLine(shop.id, firm.id, product, { quantity: 10_000 });
+      const look = async (paths: string[]) => {
+        for (const path of paths) {
+          await page.goto(path);
+          await expect(page.locator('.bone')).toHaveCount(0);
+          await fits(page, path);
+        }
+      };
+      const press = async (id: string, nth: number, question: string) => {
+        await page.goto(`/orders/${id}`);
+        await page.locator('.card.no-print .button.danger, .card.no-print .button.plain').nth(nth).click();
+        await fits(page, question);
+      };
+      await signIn(context, shop.id);
+      await page.goto('/orders');
+      await expect(page.locator('.unread-count:visible')).toHaveText('99+');
+      await fits(page, 'the bell with 99+');
+      await look(['/notices', '/orders', `/orders/${fresh.id}?sent=1`, `/orders/${back.id}?moved=1`, `/orders/${fresh.id}/change`, `/basket/${firm.id}`]);
+      await press(taken.id, 0, 'the question before cancelling');
+      await signIn(context, firm.id);
+      await look(['/notices', '/orders', `/orders/${fresh.id}`, `/orders/${taken.id}`, `/orders/${back.id}`, '/profile']);
+      await press(open.id, 0, 'another day');
+      await press(open.id, 1, 'the question before returning');
+      const shut = await givenAccount({ lang, name, status: 'blocked', blockReason: 'Ш'.repeat(500) });
+      await signIn(context, shut.id);
+      await look(['/orders', '/profile', '/blocked']);
+      await signIn(context, (await givenAccount({ role: 'admin' })).id);
+      await look(['/admin/requests?status=blocked', `/admin/requests/${shut.id}`, `/admin/requests/${firm.id}`]);
+      await page.locator('.button.danger').click();
+      await page.locator('.button.danger').click();
+      await expect(page.locator('.error')).toBeVisible();
+      await fits(page, 'blocking without a reason');
     });
   });
 }

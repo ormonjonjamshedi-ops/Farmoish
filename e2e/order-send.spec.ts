@@ -131,6 +131,9 @@ test('[004-AC12] a double tap, and an answer that was lost, make one order', asy
   await button(page, 'Фиристодан').dblclick();
   await expect(page).toHaveURL(ORDER);
   expect(await ordersOf(s.shop.id)).toHaveLength(1);
+  await page.goto('/orders');
+  await expect(page.locator('.order-row')).toHaveCount(1);
+  await shot(page, '004-AC12');
 });
 
 test('[004-AC13] a failure or no internet keeps the basket and the choice', async ({ page, context }) => {

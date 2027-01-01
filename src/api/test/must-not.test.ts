@@ -1,8 +1,12 @@
+import { randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { accounts, files, loginAttempts, phoneCodes, sessions, tickets } from '../db/schema.js';
+import { accounts, files, loginAttempts, notices, orders, phoneCodes, sessions, tickets } from '../db/schema.js';
 import { saveAdmin } from '../auth/admin-account.js';
 import { cookieOf, listRoutes, startApp, type TestApp } from './harness.js';
 import { basketOf } from './basket-kit.js';
+import { givenFile } from './fixtures.js';
+import { ordersOf } from './order-kit.js';
 import { addProduct, editProduct } from './product-kit.js';
 
 let t: TestApp;
@@ -155,5 +159,143 @@ describe('Must NOT', () => {
     expect((await post('/auth/password', { password: 'new-password-2', repeat: 'new-password-2' }, cookie)).status).toBe(403);
     expect((await post('/auth/reset', { password: 'new-password-2', repeat: 'new-password-2' }, cookie)).status).toBe(400);
     expect((await post('/auth/login', { phone: ADMIN, password: ADMIN_PASSWORD })).body).toMatchObject({ step: 'code' });
+  });
+});
+
+const CARD = '4444333322221111';
+const CONTACT = '+992905556677';
+
+/** A firm with a card, a shop and one sent order between them, both signed in. */
+async function oneOrder() {
+  const o = await ordersOf(t);
+  const firm = await t.signIn({ role: 'firm' });
+  await t.db.update(accounts).set({ name: 'Фирмаи махфӣ', cardNumber: CARD, contactApp: 'whatsapp', contactPhone: CONTACT }).where(eq(accounts.id, firm.account.id));
+  await t.db.update(accounts).set({ name: 'Мағозаи махфӣ', address: 'Кӯчаи махфӣ 7' }).where(eq(accounts.id, o.shop.account.id));
+  const product = await o.product({ name: 'Чойи махфӣ' }, firm.account.id);
+  const send = async (change: object = {}) => {
+    await o.add(product.id);
+    const [line] = (await o.call('GET', `/baskets/${firm.account.id}`)).body.lines;
+    return o.call('POST', '/orders', { key: randomUUID(), firmId: firm.account.id, payment: 'card', seen: [{ id: line.id, quantity: line.quantity, price: 1000, pieces: null }], ...change });
+  };
+  const sent = await send();
+  expect(sent.status).toBe(201);
+  return { o, firm, shop: o.shop, product, send, id: sent.body.id as string, sent };
+}
+/** Every request about one order, each with a body that would work for the right person. */
+const requestsFor = (id: string) => ({
+  shop: [['GET', `/shop/orders/${id}`], ['PUT', `/shop/orders/${id}`, { version: 1, payment: 'cash', seen: [], gone: [] }], ['POST', `/shop/orders/${id}/cancel`, { version: 1 }]],
+  firm: [['GET', `/firm/orders/${id}`], ['POST', `/firm/orders/${id}/accept`, { version: 1, day: '2027-01-02' }], ['POST', `/firm/orders/${id}/day`, { version: 1, day: '2027-01-02' }], ['POST', `/firm/orders/${id}/return`, { version: 1 }]],
+} as Record<'shop' | 'firm', [string, string, object?][]>);
+const snapshot = async () => JSON.stringify(await Promise.all([orders, notices].map((table) => t.db.select().from(table))));
+/** Each request is refused with P26, says nothing and changes nothing. */
+async function refuses(cookie: string | undefined, requests: [string, string, object?][]) {
+  const before = await snapshot();
+  for (const [method, path, body] of requests) {
+    const reply = await t.request(method, `/api${path}`, { cookie, body });
+    expect([401, 403], `${method} ${path}`).toContain(reply.status);
+    expect(reply.body.code, `${method} ${path}`).toBe('P26');
+    expect(JSON.stringify(reply.body)).not.toMatch(/махфӣ|total|lines/);
+  }
+  expect(await snapshot()).toBe(before);
+}
+
+describe('Must NOT, orders', () => {
+  it("[004-AC59] another's order and notifications are closed to another shop, another firm and the admin", async () => {
+    const { id, firm } = await oneOrder();
+    const all = requestsFor(id);
+    const [mine] = (await t.request('GET', '/api/notices', { cookie: firm.cookie })).body.items;
+    for (const [role, requests] of [['shop', all.shop], ['firm', all.firm], ['admin', [...all.shop, ...all.firm]]] as const) {
+      const { cookie } = await t.signIn({ role });
+      await refuses(cookie, [...requests, ['POST', '/notices/read', { lastId: mine.id }]]);
+      const own = (await t.request('GET', '/api/notices', { cookie })).body;
+      expect(JSON.stringify(own)).not.toContain('махфӣ');
+      if (role !== 'admin') expect((await t.request('GET', `/api/${role}/orders`, { cookie })).body).toEqual({ items: [] });
+    }
+  });
+
+  it('[004-AC60] a visitor, a pending and a rejected account send and see nothing', async () => {
+    const { id, firm } = await oneOrder();
+    const all = requestsFor(id);
+    const send = { key: randomUUID(), firmId: firm.account.id, payment: 'cash', seen: [] };
+    await refuses(undefined, [...all.shop, ...all.firm, ['GET', '/shop/orders'], ['GET', '/firm/orders'], ['GET', '/notices'], ['POST', '/shop/orders', send]]);
+    for (const role of ['shop', 'firm'] as const) {
+      for (const status of ['pending', 'rejected'] as const) {
+        const { account, cookie } = await t.signIn({ role });
+        await t.db.update(accounts).set({ status }).where(eq(accounts.id, account.id));
+        await refuses(cookie, [...all[role], ['GET', `/${role}/orders`], ['POST', '/shop/orders', send]]);
+      }
+    }
+  });
+
+  it('[004-AC61] a firm learns nothing of a shop it has no order from, and sees no documents of any shop', async () => {
+    const { firm, shop } = await oneOrder();
+    const stranger = await t.signIn({ role: 'shop' });
+    await t.db.update(accounts).set({ name: 'Дӯкони махфӣ' }).where(eq(accounts.id, stranger.account.id));
+    const { id: photo } = await givenFile(t, stranger.account.id, 'photo');
+    const papers = [(await givenFile(t, stranger.account.id, 'document')).id, (await givenFile(t, shop.account.id, 'document')).id];
+    await refuses(firm.cookie, [photo, ...papers].map((id) => ['GET', `/files/${id}`]));
+    await refuses(firm.cookie, [stranger, shop].map(({ account }) => ['GET', `/admin/accounts/${account.id}`]));
+    expect(JSON.stringify((await t.request('GET', '/api/firm/orders', { cookie: firm.cookie })).body)).not.toContain('Дӯкони');
+  });
+
+  it('[004-AC62] nobody but the admin blocks, opens or reads the months', async () => {
+    const { firm, shop } = await oneOrder();
+    const state = async () => (await t.db.select({ id: accounts.id, status: accounts.status, reason: accounts.blockReason }).from(accounts).orderBy(accounts.id));
+    const before = await state();
+    for (const cookie of [undefined, shop.cookie, firm.cookie]) {
+      for (const { account } of [firm, shop]) {
+        await refuses(cookie, [['POST', `/admin/accounts/${account.id}/block`, { reason: 'x' }], ['POST', `/admin/accounts/${account.id}/unblock`], ['GET', `/admin/accounts/${account.id}/months`], ['GET', '/admin/accounts?status=blocked']]);
+      }
+    }
+    expect(await state()).toEqual(before);
+  });
+
+  it("[004-AC63] the other role's actions are refused, also on an own order, and the admin has none of them", async () => {
+    const { id, firm, shop, send } = await oneOrder();
+    const all = requestsFor(id);
+    await refuses(shop.cookie, [...all.firm, ['GET', '/firm/orders']]);
+    await refuses(firm.cookie, [...all.shop, ['GET', '/shop/orders'], ['POST', '/shop/orders', { key: randomUUID(), firmId: firm.account.id, payment: 'cash', seen: [] }]]);
+    const admin = await t.signIn({ role: 'admin' });
+    await refuses(admin.cookie, [...all.shop, ...all.firm, ['GET', '/shop/orders'], ['GET', '/firm/orders'], ['POST', '/shop/orders', { key: randomUUID(), firmId: firm.account.id, payment: 'cash', seen: [] }]]);
+    expect((await send()).status).toBe(201);
+  });
+
+  it("[004-AC59] [004-AC50] a firm's card and number reach no shop and no admin, and a block's reason not the other side", async () => {
+    const { id, firm, shop, sent } = await oneOrder();
+    const admin = (await t.signIn({ role: 'admin' })).cookie;
+    const answers = [JSON.stringify(sent.body)];
+    const ask = async (cookie: string, paths: string[]) => { for (const path of paths) { const reply = await t.request('GET', `/api${path}`, { cookie }); expect(reply.status, path).toBe(200); answers.push(JSON.stringify(reply.body)); } };
+    const shopReads = ['/me', '/me/state', '/notices', '/shop/orders', `/shop/orders/${id}`, '/shop/firms', `/shop/firms/${firm.account.id}`, '/shop/baskets', `/shop/baskets/${firm.account.id}`];
+    await ask(shop.cookie, shopReads);
+    await t.request('POST', `/api/firm/orders/${id}/accept`, { cookie: firm.cookie, body: { version: 1, day: '2027-01-02' } });
+    await ask(shop.cookie, shopReads);
+    const about = [`/admin/accounts/${firm.account.id}`, `/admin/accounts/${firm.account.id}/months`, `/admin/accounts/${shop.account.id}`];
+    await ask(admin, [...about, '/admin/accounts?status=approved', `/admin/accounts/${firm.account.id}/products`]);
+    expect((await t.request('POST', `/api/admin/accounts/${firm.account.id}/block`, { cookie: admin, body: { reason: 'Сабаби ниҳонӣ' } })).status).toBe(201);
+    const fromAdmin = answers.length;
+    await ask(shop.cookie, ['/me', '/me/state', '/notices', '/shop/orders', `/shop/orders/${id}`, '/shop/firms', '/shop/baskets']);
+    expect(answers.slice(fromAdmin).join('\n')).not.toMatch(/ниҳонӣ|blocked/);
+    await ask(admin, [...about, '/admin/accounts?status=blocked']);
+    expect(answers.join('\n')).not.toContain(CARD);
+    expect(answers.join('\n')).not.toContain(CONTACT.slice(4));
+  });
+
+  it('[004-AC58] [004-AC59] the admin learns numbers of a month, never what was ordered', async () => {
+    const { id, firm } = await oneOrder();
+    await t.db.update(orders).set({ status: 'done', doneAt: t.clock.now() }).where(eq(orders.id, id));
+    const { cookie } = await t.signIn({ role: 'admin' });
+    expect((await t.request('GET', `/api/admin/accounts/${firm.account.id}/months`, { cookie })).body).toEqual({ items: [{ month: '2027-01', orders: 1, shops: 1 }] });
+    expect(listRoutes(t.app).filter((route) => route.adminOnly && /order|notice/.test(route.path))).toEqual([]);
+  });
+
+  it('[004-AC10] a price from the screen never counts', async () => {
+    const { o, firm, product, send } = await oneOrder();
+    expect((await send({ total: 1, price: 1 })).status).toBe(201);
+    await o.add(product.id);
+    const firmId = firm.account.id;
+    const [line] = (await o.call('GET', `/baskets/${firmId}`)).body.lines;
+    const cheap = await o.call('POST', '/orders', { key: randomUUID(), firmId, payment: 'cash', seen: [{ id: line.id, quantity: 1, price: 1, pieces: null }] });
+    expect(cheap).toMatchObject({ status: 409, body: { code: 'P48' } });
+    expect((await t.db.select().from(orders)).map((row) => row.total)).toEqual([1000, 1000]);
   });
 });
