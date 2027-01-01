@@ -8,6 +8,7 @@ import { readPicture } from '../files/upload.js';
 import { langFrom } from '../input.js';
 import { DB } from '../tokens.js';
 import { Logos } from './logo.js';
+import { paymentFrom } from './payment.js';
 
 @Controller('me')
 export class MeController {
@@ -21,7 +22,8 @@ export class MeController {
     const [account] = await this.db.select().from(accounts).where(eq(accounts.id, session.accountId));
     const own = { role: account!.role, name: account!.name, phone: account!.phone, lang: account!.lang, mustSetPassword: account!.passwordIsTemporary,
       ...(account!.status === 'blocked' && { blockReason: account!.blockReason }) };
-    if (account!.role === 'firm') return { ...own, logo: await this.logos.of(account!.id) };
+    if (account!.role === 'firm') return { ...own, logo: await this.logos.of(account!.id),
+      payment: { card: account!.cardNumber, app: account!.contactApp, phone: account!.contactPhone } };
     if (account!.role !== 'shop') return own;
     const attached = await this.db.select().from(files).where(eq(files.accountId, account!.id)).orderBy(asc(files.originalName));
     const view = (f: (typeof attached)[number]) => ({ id: f.id, mime: f.mime, name: f.originalName });
@@ -37,6 +39,14 @@ export class MeController {
   @AllowBlocked()
   async logo(@Session() session: CurrentSession, @Req() request: Request, @Res({ passthrough: true }) response: Response) {
     return this.logos.set(session.accountId, await readPicture(request, response, 'logo'));
+  }
+
+  @Put('payment')
+  @Firm()
+  @AllowBlocked()
+  async payment(@Body() body: unknown, @Session() session: CurrentSession) {
+    await this.db.update(accounts).set(paymentFrom(body)).where(eq(accounts.id, session.accountId));
+    return {};
   }
 
   @Put('lang')
