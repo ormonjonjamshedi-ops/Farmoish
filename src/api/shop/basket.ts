@@ -6,6 +6,7 @@ import type { Db } from '../db/database.js';
 import { accounts, basketAdds, basketLines, files, products } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import { field } from '../input.js';
+import { paymentsOf } from '../orders/payments.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
 import { DB } from '../tokens.js';
 import { approvedFirm, toShopProduct, visibleProduct } from './visible.js';
@@ -77,13 +78,15 @@ export class Baskets {
   /** One basket, also an empty one; a firm that is not approved is P40. */
   async one(shopId: string, firmId: string): Promise<Basket> {
     const [row] = UUID.test(firmId)
-      ? await this.db.select({ id: accounts.id, name: accounts.name, logoId: files.id }).from(accounts)
+      ? await this.db.select({ id: accounts.id, name: accounts.name, logoId: files.id, cardNumber: accounts.cardNumber, contactPhone: accounts.contactPhone }).from(accounts)
         .leftJoin(files, and(eq(files.accountId, accounts.id), eq(files.kind, 'logo')))
         .where(and(eq(accounts.id, firmId), approvedFirm))
       : [];
     if (!row) throw new ApiError(404, 'P40');
     const lines = (await this.lines(shopId, row.id)).map(({ line }) => line);
-    return { firm: row, lines, total: lines.reduce((sum, line) => sum + (line.product?.sum ?? 0), 0) };
+    // Only the choice leaves the server, never the card or the number (004 Must NOT).
+    const { id, name, logoId } = row;
+    return { firm: { id, name, logoId }, lines, total: lines.reduce((sum, line) => sum + (line.product?.sum ?? 0), 0), payments: paymentsOf(row) };
   }
 
   /** The shop's own line; undefined when there is no such line. Another shop's is refused (AC33). */

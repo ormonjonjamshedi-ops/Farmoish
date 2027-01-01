@@ -1,3 +1,4 @@
+import type { Payment } from './order.js';
 import type { ProductView } from './product.js';
 
 /** What a shop orders by. There is no other unit. */
@@ -34,5 +35,5 @@ export interface BasketLine {
   /** The pieces per box the shop saw, when they differ (П-45). */
   oldPieces?: number;
 }
-export interface Basket { firm: ShopFirm; lines: BasketLine[]; total: number }
+export interface Basket { firm: ShopFirm; lines: BasketLine[]; total: number; payments: Payment[] }
 export interface BasketSummary { firm: ShopFirm; lines: number; total: number }

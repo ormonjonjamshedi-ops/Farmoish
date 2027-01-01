@@ -12,6 +12,8 @@ import { PasswordReset } from './auth/reset.js';
 import { ResetController } from './auth/reset.controller.js';
 import { Sessions } from './auth/sessions.js';
 import { Logos } from './me/logo.js';
+import { Sending } from './orders/send.js';
+import { ShopOrdersController } from './orders/shop-orders.controller.js';
 import { MeController } from './me/me.controller.js';
 import { CodesController } from './codes/codes.controller.js';
 import { CodesService } from './codes/codes.service.js';
@@ -39,7 +41,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DiscoveryModule],
-      controllers: [CodesController, RegisterController, AuthController, MeController, AdminController, ResetController, FilesController, ProductsController, ShopController, ...controllers],
+      controllers: [CodesController, RegisterController, AuthController, MeController, AdminController, ResetController, FilesController, ProductsController, ShopController, ShopOrdersController, ...controllers],
       providers: [
         { provide: CONFIG, useValue: ports.config },
         { provide: DB, useValue: ports.db },
@@ -61,6 +63,7 @@ export class AppModule {
         ProductsService,
         ShopFirms,
         Baskets,
+        Sending,
       ],
     };
   }

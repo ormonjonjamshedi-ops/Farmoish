@@ -38,7 +38,7 @@ describe('reading baskets', () => {
   it('[003-AC38] an empty basket of one firm while another has lines', async () => {
     const other = await givenAccount(t, { role: 'firm', status: 'approved' });
     await b.add((await b.product({}, other.id)).id);
-    expect(await basket()).toEqual({ firm: { id: b.firm.id, name: 'Орди Суғд', logoId: null }, lines: [], total: 0 });
+    expect(await basket()).toEqual({ firm: { id: b.firm.id, name: 'Орди Суғд', logoId: null }, lines: [], total: 0, payments: ['cash', 'credit'] });
     for (const id of [randomUUID(), 'x', (await givenAccount(t, { role: 'firm' })).id]) {
       expect(await b.call('GET', `/baskets/${id}`)).toMatchObject({ status: 404, body: { code: 'P40' } });
     }
