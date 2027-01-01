@@ -7,6 +7,7 @@ import { files, products } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import { makePictures, type Pictures } from '../files/pictures.js';
 import { FILES, removeUnused, type FileStore } from '../files/store.js';
+import { dropPhoto } from '../files/unused.js';
 import type { PictureUpload } from '../files/upload.js';
 import { field } from '../input.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
@@ -107,8 +108,7 @@ export class ProductsService {
     const names = await this.db.transaction(async (tx) => {
       const [product] = UUID.test(id) ? await tx.delete(products).where(and(eq(products.firmId, firmId), eq(products.id, id))).returning() : [];
       if (!product) throw new ApiError(403, 'P26');
-      const [photo] = await tx.delete(files).where(eq(files.id, product.photoId)).returning();
-      return photo ? [photo.storedName, photo.smallName!] : [];
+      return dropPhoto(tx, product.photoId);
     });
     await removeUnused(this.store, names);
     return {};
@@ -157,10 +157,7 @@ export class ProductsService {
           return product!.id;
         }
         await tx.update(products).set({ ...columns(value), photoId: photoId! }).where(eq(products.id, old.id));
-        if (pictures) {
-          const [photo] = await tx.delete(files).where(eq(files.id, old.photoId)).returning();
-          if (photo) replaced.push(photo.storedName, photo.smallName!);
-        }
+        if (pictures) replaced.push(...(await dropPhoto(tx, old.photoId)));
         return old.id;
       });
     } catch (error) {
