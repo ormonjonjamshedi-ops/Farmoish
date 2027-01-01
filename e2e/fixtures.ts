@@ -122,3 +122,24 @@ export const ordersOf = async (shopId: string) => (await db.query<{ id: string; 
   'select id, number, payment, total, status from orders where shop_id = $1 order by sent_at', [shopId])).rows;
 export const linesOf = async (shopId: string) => (await db.query<{ product_id: string; quantity: number }>(
   'select product_id, quantity from basket_lines where shop_id = $1', [shopId])).rows;
+
+let orderNumber = 200_000 + Math.floor(Math.random() * 500_000);
+export interface GivenOrder { status: 'sent' | 'accepted' | 'cancelled' | 'returned'; payment: 'cash' | 'card' | 'credit'; deliveryDay: string | null; acceptedOn: string | null; returnReason: string | null; minutesAgo: number }
+export interface GivenOrderLine { id: string; photoId: string; name: string; code?: string | null; unit?: 'box' | 'piece'; piecesPerBox?: number | null; quantity?: number; price?: number }
+
+/** An order as it would be after sending, put straight into the database. */
+export async function givenOrder(shopId: string, firmId: string, products: GivenOrderLine[], change: Partial<GivenOrder> = {}) {
+  const o = { status: 'sent', payment: 'cash', deliveryDay: null, acceptedOn: null, returnReason: null, minutesAgo: 0, ...change };
+  const lines = products.map((p) => ({ code: null, unit: 'piece', piecesPerBox: null, quantity: 2, price: 1250, ...p }));
+  const number = (orderNumber += 1);
+  const { rows } = await db.query<{ id: string }>(
+    `insert into orders (number, shop_id, firm_id, send_key, status, payment, total, sent_at, accepted_on, delivery_day, return_reason)
+     values ($1,$2,$3,$4,$5,$6,$7, now() - make_interval(mins => $8), $9, $10, $11) returning id`,
+    [number, shopId, firmId, randomUUID(), o.status, o.payment, lines.reduce((sum, l) => sum + l.price * l.quantity, 0), o.minutesAgo, o.acceptedOn, o.deliveryDay, o.returnReason]);
+  for (const [place, l] of lines.entries()) {
+    await db.query(
+      `insert into order_lines (order_id, place, product_id, photo_id, name, code, unit, pieces_per_box, quantity, price) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [rows[0]!.id, place, l.id, l.photoId, l.name, l.code, l.unit, l.piecesPerBox, l.quantity, l.price]);
+  }
+  return { id: rows[0]!.id, number };
+}
