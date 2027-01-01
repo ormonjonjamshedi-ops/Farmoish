@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import type { Db } from '../db/database.js';
 import { orderClaimLines, orderLines } from '../db/schema.js';
 import { ApiError } from '../errors.js';
-import { field } from '../input.js';
+import { field, textOf } from '../input.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
 import { DB } from '../tokens.js';
 import { act, type Order, type Tx } from './act.js';
@@ -27,7 +27,7 @@ export async function accepted(tx: Tx, order: Order, state: 'accepted' | 'late')
 /** The goods as they were named, whatever the order and the type they came in: the same return is the same (ADR-0014). */
 function contentOf(body: unknown) {
   const list = field(body, 'lines');
-  const lines = (Array.isArray(list) ? list : []).map((line) => [String(field(line, 'id')), String(field(line, 'quantity')), String(field(line, 'reason'))]);
+  const lines = (Array.isArray(list) ? list : []).map((line) => ['id', 'quantity', 'reason'].map((name) => textOf(field(line, name))));
   const comment = field(body, 'comment');
   return { lines: lines.sort(([a], [b]) => a!.localeCompare(b!)), comment: typeof comment === 'string' ? comment.trim() : '' };
 }
@@ -42,7 +42,7 @@ export class Claims {
     const list = field(body, 'lines');
     if (!Array.isArray(list) || !list.length) throw new ApiError(400, 'P75', { field: 'lines' });
     const ordered = new Map((await tx.select().from(orderLines).where(eq(orderLines.orderId, order.id))).map((l) => [l.id, l.quantity]));
-    const named = list.map((item) => ({ lineId: String(field(item, 'id')), quantity: String(field(item, 'quantity') ?? ''), reason: field(item, 'reason') }));
+    const named = list.map((item) => ({ lineId: textOf(field(item, 'id')), quantity: textOf(field(item, 'quantity')), reason: field(item, 'reason') }));
     if (named.some(({ lineId }) => !ordered.has(lineId)) || new Set(named.map((n) => n.lineId)).size !== named.length) throw new ApiError(409, 'P52');
     const reasoned = named.map(({ reason, ...rest }) => {
       if (!isClaimReason(reason)) throw new ApiError(400, 'P77', { field: 'reason' });
