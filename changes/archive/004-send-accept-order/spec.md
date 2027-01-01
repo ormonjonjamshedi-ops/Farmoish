@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 size: L
 branch: work/2026-12-31-004-send-accept-order
 created: 2026-12-31
