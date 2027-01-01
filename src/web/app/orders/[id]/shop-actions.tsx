@@ -15,7 +15,7 @@ export function ShopActions({ order }: { order: ShopOrder }) {
   const [asking, setAsking] = useState<'cancel' | 'confirm'>();
   const action = useAct('shop', order);
   const { busy, failure, setFailure, act } = action;
-  if (!order.can.change && !order.can.cancel && !order.can.confirm) return null;
+  if (!order.can.change && !order.can.cancel && !order.can.confirm && !order.can.claim) return null;
   const cancel = () => act('cancel');
   const back = () => { setAsking(undefined); setFailure(undefined); };
   if (asking === 'confirm') return <ConfirmAsk side="shop" order={order} action={action} onNo={back} />;
@@ -31,6 +31,7 @@ export function ShopActions({ order }: { order: ShopOrder }) {
       ) : (
         <>
           {order.can.confirm && <Submit type="button" busy={false} onClick={() => setAsking('confirm')}>{t.received}</Submit>}
+          {order.can.claim && <Link className="button plain" href={`/orders/${order.id}/return`}>{order.confirmed.shop ? t.makeClaim : t.shortage}</Link>}
           {order.can.change && <Link className="button plain" href={`/orders/${order.id}/change`}>{t.change}</Link>}
           {order.can.cancel && <Submit type="button" kind="danger" busy={false} onClick={() => setAsking('cancel')}>{t.cancelOrder}</Submit>}
         </>
