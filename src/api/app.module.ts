@@ -3,6 +3,7 @@ import { APP_GUARD, DiscoveryModule } from '@nestjs/core';
 import { AccessGuard } from './access/access.guard.js';
 import { AdminController } from './admin/admin.controller.js';
 import { Blocking } from './admin/blocking.js';
+import { Months } from './admin/months.js';
 import { Decisions } from './admin/decisions.js';
 import { AdminQueries } from './admin/queries.js';
 import { Resend } from './admin/resend.js';
@@ -75,6 +76,7 @@ export class AppModule {
         Changing,
         Answers,
         Blocking,
+        Months,
         Notices,
       ],
     };
