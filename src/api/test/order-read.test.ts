@@ -20,8 +20,8 @@ beforeEach(async () => {
 });
 
 /** An order of the shop to the firm that can sign in here. */
-async function sent(payment = 'cash') {
-  const one = await o.product({ name: 'Орд', code: 'A-1', boxPrice: 12000, piecesPerBox: 6, piecePrice: null }, firm.account.id);
+async function sent(payment = 'cash', code = 'A-1') {
+  const one = await o.product({ name: 'Орд', code, boxPrice: 12000, piecesPerBox: 6, piecePrice: null }, firm.account.id);
   await o.add(one.id, { unit: 'box', quantity: 2, seenPrice: 12000, seenPieces: 6 });
   const basket = await o.call('GET', `/baskets/${firm.account.id}`);
   const line = basket.body.lines[0];
@@ -66,7 +66,7 @@ describe('reading orders', () => {
   it('[004-AC19] own orders, newest first', async () => {
     const first = await sent();
     t.clock.advance(60_000);
-    const second = await sent();
+    const second = await sent('cash', 'A-2');
     const row = (id: { id: string; number: number }, name: string) => ({ id: id.id, number: id.number, name, sentAt: expect.any(String), total: 24000, status: 'sent', deliveryDay: null });
     expect((await get('shop', '')).body).toEqual({ items: [row(second, 'Орди Кӯҳистон'), row(first, 'Орди Кӯҳистон')] });
     expect((await get('firm', '')).body).toEqual({ items: [row(second, 'Мағозаи Наврӯз'), row(first, 'Мағозаи Наврӯз')] });
