@@ -58,6 +58,7 @@ h2 { font-size: 1.125rem; font-weight: 650; overflow-wrap: anywhere; }
 .error { display: flex; gap: 6px; margin-top: 7px; color: var(--bad); font-size: 0.875rem; }
 .hint { margin-top: 7px; font-size: 0.875rem; color: var(--muted); }
 .note { display: flex; gap: 10px; padding: 14px 16px; border-radius: 16px; font-size: 0.9375rem; }
+.note span { min-width: 0; overflow-wrap: anywhere; }
 .bad.note, .tile.bad, .tag.bad { background: var(--red-tint); color: var(--red-ink); }
 .info.note, .tile.info { background: #e9ecff; color: var(--blue-ink); }
 .good.note, .tile.good { background: var(--green-tint); color: var(--green-ink); }
