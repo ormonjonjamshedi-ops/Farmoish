@@ -17,8 +17,8 @@ const OPEN = [
   'GET /api/products', 'GET /api/products/by-code', 'GET /api/products/:id', 'POST /api/products', 'PUT /api/products/:id',
   'PUT /api/products/:id/hidden', 'DELETE /api/products/:id',
   'GET /api/notices', 'POST /api/notices/read',
-  'GET /api/firm/orders', 'GET /api/firm/orders/:id', 'POST /api/firm/orders/:id/accept', 'POST /api/firm/orders/:id/day', 'POST /api/firm/orders/:id/return',
-  'GET /api/shop/orders', 'GET /api/shop/orders/:id', 'GET /api/shop/orders/:id/draft', 'PUT /api/shop/orders/:id', 'POST /api/shop/orders/:id/cancel',
+  'GET /api/firm/orders', 'GET /api/firm/orders/:id', 'POST /api/firm/orders/:id/accept', 'POST /api/firm/orders/:id/day', 'POST /api/firm/orders/:id/return', 'POST /api/firm/orders/:id/confirm',
+  'GET /api/shop/orders', 'GET /api/shop/orders/:id', 'GET /api/shop/orders/:id/draft', 'PUT /api/shop/orders/:id', 'POST /api/shop/orders/:id/cancel', 'POST /api/shop/orders/:id/confirm',
 ];
 
 const block = (id: string, reason = 'Қоида вайрон шуд') => t.db.update(accounts).set({ status: 'blocked', blockReason: reason }).where(eq(accounts.id, id));
