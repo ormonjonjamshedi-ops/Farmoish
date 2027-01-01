@@ -2,6 +2,8 @@ import { Module, type DynamicModule, type Type } from '@nestjs/common';
 import { APP_GUARD, DiscoveryModule } from '@nestjs/core';
 import { AccessGuard } from './access/access.guard.js';
 import { AdminController } from './admin/admin.controller.js';
+import { Blocking } from './admin/blocking.js';
+import { Months } from './admin/months.js';
 import { Decisions } from './admin/decisions.js';
 import { AdminQueries } from './admin/queries.js';
 import { Resend } from './admin/resend.js';
@@ -12,6 +14,14 @@ import { PasswordReset } from './auth/reset.js';
 import { ResetController } from './auth/reset.controller.js';
 import { Sessions } from './auth/sessions.js';
 import { Logos } from './me/logo.js';
+import { NoticesController } from './notices/notices.controller.js';
+import { Notices } from './notices/notices.js';
+import { Answers } from './orders/answers.js';
+import { Changing } from './orders/change.js';
+import { FirmOrdersController } from './orders/firm-orders.controller.js';
+import { Orders } from './orders/read.js';
+import { Sending } from './orders/send.js';
+import { ShopOrdersController } from './orders/shop-orders.controller.js';
 import { MeController } from './me/me.controller.js';
 import { CodesController } from './codes/codes.controller.js';
 import { CodesService } from './codes/codes.service.js';
@@ -39,7 +49,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [DiscoveryModule],
-      controllers: [CodesController, RegisterController, AuthController, MeController, AdminController, ResetController, FilesController, ProductsController, ShopController, ...controllers],
+      controllers: [CodesController, RegisterController, AuthController, MeController, AdminController, ResetController, FilesController, ProductsController, ShopController, ShopOrdersController, FirmOrdersController, NoticesController, ...controllers],
       providers: [
         { provide: CONFIG, useValue: ports.config },
         { provide: DB, useValue: ports.db },
@@ -61,6 +71,13 @@ export class AppModule {
         ProductsService,
         ShopFirms,
         Baskets,
+        Sending,
+        Orders,
+        Changing,
+        Answers,
+        Blocking,
+        Months,
+        Notices,
       ],
     };
   }

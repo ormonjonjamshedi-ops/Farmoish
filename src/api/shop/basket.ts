@@ -6,9 +6,10 @@ import type { Db } from '../db/database.js';
 import { accounts, basketAdds, basketLines, files, products } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import { field } from '../input.js';
+import { paymentsOf } from '../orders/payments.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
 import { DB } from '../tokens.js';
-import { approvedFirm, toShopProduct, visibleProduct } from './visible.js';
+import { knownFirm, toShopProduct, visibleProduct } from './visible.js';
 
 const text = (body: unknown, name: string) => String(field(body, name) ?? '');
 /** A price or a number of pieces the screen showed. It is only remembered, never counted with. */
@@ -35,17 +36,17 @@ export class Baskets {
   /** The shop's lines with today's price of each, oldest first; `firmId` narrows to one basket. */
   private async lines(shopId: string, firmId?: string): Promise<{ firm: ShopFirm; line: BasketLine }[]> {
     const rows = await this.db
-      .select({ line: basketLines, product: getTableColumns(products), firmName: accounts.name, logoId: files.id })
+      .select({ line: basketLines, product: getTableColumns(products), firmName: accounts.name, firmStatus: accounts.status, logoId: files.id })
       .from(basketLines)
-      .innerJoin(accounts, and(eq(accounts.id, basketLines.firmId), approvedFirm))
+      .innerJoin(accounts, and(eq(accounts.id, basketLines.firmId), knownFirm))
       .leftJoin(files, and(eq(files.accountId, accounts.id), eq(files.kind, 'logo')))
-      // A hidden product is joined as if it were not there: nothing of it can get out.
-      .leftJoin(products, and(eq(products.id, basketLines.productId), eq(products.hidden, false)))
+      // A hidden product, and one of a blocked firm, is joined as if it were not there: nothing of it can get out.
+      .leftJoin(products, and(eq(products.id, basketLines.productId), visibleProduct))
       .where(and(eq(basketLines.shopId, shopId), firmId ? eq(basketLines.firmId, firmId) : undefined))
       .orderBy(sql`${accounts.name} collate "und-x-icu"`, accounts.id, asc(basketLines.createdAt), asc(basketLines.id));
     const today = this.today();
     const renamed: Promise<unknown>[] = [];
-    const result = rows.map(({ line, product: row, firmName, logoId }) => {
+    const result = rows.map(({ line, product: row, firmName, firmStatus, logoId }) => {
       const { id, unit, quantity, seenPrice, seenPieces } = line;
       const product = row && toShopProduct(row, today);
       const price = product ? unitPrice(product, unit) : null;
@@ -57,7 +58,8 @@ export class Baskets {
       }
       // What the shop sees now is the name it will know the product by, should it go (plan D9).
       if (product && product.name !== line.name) renamed.push(this.db.update(basketLines).set({ name: product.name }).where(eq(basketLines.id, id)));
-      return { firm: { id: line.firmId, name: firmName, logoId }, line: view };
+      // A blocked firm's logo does not open for a shop.
+      return { firm: { id: line.firmId, name: firmName, logoId: firmStatus === 'blocked' ? null : logoId }, line: view };
     });
     await Promise.all(renamed);
     return result;
@@ -74,16 +76,20 @@ export class Baskets {
     return { items };
   }
 
-  /** One basket, also an empty one; a firm that is not approved is P40. */
+  /** One basket, also an empty one. A firm that is not there is P40; so is a blocked one with nothing in the basket. */
   async one(shopId: string, firmId: string): Promise<Basket> {
     const [row] = UUID.test(firmId)
-      ? await this.db.select({ id: accounts.id, name: accounts.name, logoId: files.id }).from(accounts)
+      ? await this.db.select({ id: accounts.id, name: accounts.name, logoId: files.id, cardNumber: accounts.cardNumber, contactPhone: accounts.contactPhone, status: accounts.status }).from(accounts)
         .leftJoin(files, and(eq(files.accountId, accounts.id), eq(files.kind, 'logo')))
-        .where(and(eq(accounts.id, firmId), approvedFirm))
+        .where(and(eq(accounts.id, firmId), knownFirm))
       : [];
     if (!row) throw new ApiError(404, 'P40');
     const lines = (await this.lines(shopId, row.id)).map(({ line }) => line);
-    return { firm: row, lines, total: lines.reduce((sum, line) => sum + (line.product?.sum ?? 0), 0) };
+    const blocked = row.status === 'blocked';
+    if (blocked && !lines.length) throw new ApiError(404, 'P40');
+    // Only the choice leaves the server, never the card or the number (004 Must NOT).
+    const { id, name, logoId } = row;
+    return { firm: { id, name, logoId: blocked ? null : logoId }, lines, total: lines.reduce((sum, line) => sum + (line.product?.sum ?? 0), 0), payments: blocked ? [] : paymentsOf(row) };
   }
 
   /** The shop's own line; undefined when there is no such line. Another shop's is refused (AC33). */

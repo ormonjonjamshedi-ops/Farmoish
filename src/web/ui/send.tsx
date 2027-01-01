@@ -15,8 +15,8 @@ export function useSend() {
     setFailure(undefined);
     const refused = await action();
     if (refused?.status === 401 || refused?.status === 403) {
-      // The session ended while the page was open (AC52, AC53), or the person has no access any more.
-      window.location.assign(refused.reason === 'ended' ? '/login' : '/no-access');
+      // The session ended while the page was open (AC52, AC53), the account was blocked (004-AC51), or the person has no access any more.
+      window.location.assign(refused.reason === 'ended' ? '/login' : refused.reason === 'blocked' ? '/blocked' : '/no-access');
       return;
     }
     setBusy(false);

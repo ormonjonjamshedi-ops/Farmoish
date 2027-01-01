@@ -6,7 +6,7 @@ export interface ErrorBody {
   code: MessageKey;
   field?: string;
   retryAfterSec?: number;
-  reason?: 'none' | 'ended';
+  reason?: 'none' | 'ended' | 'blocked';
   /** Values for the message's placeholders. */
   params?: Record<string, string>;
   /** The product that already has the code (П-29). */

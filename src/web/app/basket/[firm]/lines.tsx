@@ -1,52 +1,108 @@
 'use client';
 
-import { parseQuantity, type Basket, type BasketLine } from '@farmoish/contracts';
+import { parseQuantity, type Basket, type BasketLine, type MessageKey, type Seen } from '@farmoish/contracts';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useText } from '../../../i18n/context';
 import { callApi, type ApiFailure } from '../../../lib/api';
+import { newKey } from '../../../lib/key';
 import { changeBasket, useBasketNow } from '../../../ui/basket-now';
 import { Icon } from '../../../ui/icons';
 import { Message, Note } from '../../../ui/parts';
 import { money } from '../../../ui/product-card';
 import { Quantity } from '../../../ui/quantity';
 import { Failure, useSend } from '../../../ui/send';
+import { SendOrder } from './send-order';
 
 /** The lines of one firm's basket and their sum; a change is saved at once. */
 export function Lines({ basket }: { basket: Basket }) {
   const t = useText();
-  const [lines, setLines] = useState(basket.lines);
+  const [lines, setShownLines] = useState(basket.lines);
+  const [payments, setPayments] = useState(basket.payments);
   const [lost, setLost] = useState(false);
-  useBasketNow<Basket>(`/shop/baskets/${basket.firm.id}`, (now) => setLines(now.lines));
+  const [changed, setChanged] = useState<MessageKey>();
+  // Raised when the basket is read anew for the shop to check: its fields then start from what was read.
+  const [reading, setReading] = useState(0);
+  // What «Фиристодан» sends is read here, without waiting for the screen to be drawn again.
+  const now = useRef(basket.lines);
+  const typed = useRef(new Map<string, string>());
+  const key = useRef('');
+
+  function setLines(next: BasketLine[]) {
+    now.current = next;
+    setShownLines(next);
+  }
+  function take(read: Basket) {
+    setLines(read.lines);
+    setPayments(read.payments);
+  }
+  useBasketNow<Basket>(`/shop/baskets/${basket.firm.id}`, (read) => {
+    // A basket that changed since the page was kept is another sending.
+    key.current = '';
+    take(read);
+  });
+
+  /**
+   * Keeps the prices on the screen at the moment of the press. A quantity still being saved may bring newer ones, which the
+   * shop has not seen: the API then finds the difference and nothing is sent (004-AC10).
+   */
+  function look() {
+    const shown = now.current;
+    return (): Seen[] | null => {
+      const seen = shown.flatMap(({ id, product }) => {
+        const line = now.current.find((l) => l.id === id);
+        if (!product || !line) return [];
+        const text = typed.current.get(id);
+        return [{ id, quantity: text === undefined ? line.quantity : parseQuantity(text), price: product.price, pieces: product.piecesPerBox }];
+      });
+      return seen.every((s): s is Seen => s.quantity !== null) ? seen : null;
+    };
+  }
+
+  async function readBasket(code: MessageKey): Promise<ApiFailure | void> {
+    const read = await callApi<Basket>('GET', `/shop/baskets/${basket.firm.id}`);
+    if (!read.ok) return read;
+    take(read.data);
+    typed.current.clear();
+    setReading((n) => n + 1);
+    setChanged(code === 'P49' ? undefined : code);
+  }
 
   /** A line could not be changed because it is not sold any more, or not there: the basket is read as it is now (AC39). */
   async function readAgain(id: string): Promise<ApiFailure | void> {
-    const now = await callApi<Basket>('GET', `/shop/baskets/${basket.firm.id}`);
-    if (!now.ok) return now;
-    setLines(now.data.lines);
+    const read = await callApi<Basket>('GET', `/shop/baskets/${basket.firm.id}`);
+    if (!read.ok) return read;
+    // What was read anew is another sending, also after an answer that was lost (004-AC12).
+    key.current = '';
+    take(read.data);
     // A line that is still there says it itself.
-    setLost(!now.data.lines.some((l) => l.id === id));
+    setLost(!read.data.lines.some((l) => l.id === id));
   }
 
-  const told = lost && <Note code="P41" tone="info" />;
+  const told = <>{lost && <Note code="P41" tone="info" />}{changed && <Note code={changed} tone="info" />}</>;
   if (lines.length === 0) return <>{told}<div className="empty"><span className="tile info"><Icon name="cart" /></span><Message code="P14" /></div></>;
   return (
     <>
       {told}
       <div className="products lines">
         {lines.map((line) => (
-          <Line key={line.id} line={line} onGone={() => readAgain(line.id)}
-            onSaved={(saved) => setLines((now) => now.map((l) => (l.id === saved.id ? saved : l)))}
-            onRemoved={() => setLines((now) => now.filter((l) => l.id !== line.id))} />
+          <Line key={`${line.id}:${reading}`} line={line} onGone={() => readAgain(line.id)}
+            onTyped={(value) => typed.current.set(line.id, value)}
+            onSaved={(saved) => setLines(now.current.map((l) => (l.id === saved.id ? saved : l)))}
+            onRemoved={() => { typed.current.delete(line.id); setLines(now.current.filter((l) => l.id !== line.id)); }} />
         ))}
       </div>
       <p className="card total">{t.total}: <b>{money(t, lines.reduce((sum, l) => sum + (l.product?.sum ?? 0), 0))}</b></p>
+      {lines.some((l) => l.product) && (
+        <SendOrder firmId={basket.firm.id} payments={payments} someGone={lines.some((l) => !l.product)}
+          sendKey={() => (key.current ||= newKey())} look={look} onChanged={readBasket} onSend={() => setChanged(undefined)} />
+      )}
     </>
   );
 }
 
-interface LineProps { line: BasketLine; onSaved: (line: BasketLine) => void; onRemoved: () => void; onGone: () => Promise<ApiFailure | void> }
+interface LineProps { line: BasketLine; onTyped: (value: string) => void; onSaved: (line: BasketLine) => void; onRemoved: () => void; onGone: () => Promise<ApiFailure | void> }
 
-function Line({ line, onSaved, onRemoved, onGone }: LineProps) {
+function Line({ line, onTyped, onSaved, onRemoved, onGone }: LineProps) {
   const t = useText();
   const [typed, setTyped] = useState<string>();
   const [wrong, setWrong] = useState(false);
@@ -127,7 +183,7 @@ function Line({ line, onSaved, onRemoved, onGone }: LineProps) {
         {!product && <Note code="P41" tone="info" />}
         {product && line.oldPrice !== undefined && <Note code="P42" tone="info" values={{ price: money(t, line.oldPrice) }} />}
         {product && line.oldPieces !== undefined && <Note code="P45" tone="info" icon="box" values={{ new: String(product.piecesPerBox), old: String(line.oldPieces) }} />}
-        {product && <Quantity label={t.quantity} value={shown} error={wrong ? 'P44' : undefined} onChange={(value) => { setTyped(value); setWrong(false); }} onDone={save} />}
+        {product && <Quantity label={t.quantity} value={shown} error={wrong ? 'P44' : undefined} onChange={(value) => { setTyped(value); setWrong(false); onTyped(value); }} onDone={save} />}
         <div className="row between">
           <button type="button" className="button danger small" disabled={busy} onClick={remove}>{t.remove}</button>
           {busy && <span className="busy muted"><Icon name="spin" size={18} />{t.sending}</span>}

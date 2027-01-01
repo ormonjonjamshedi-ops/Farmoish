@@ -2,7 +2,7 @@ import { acceptablePassword } from '@farmoish/contracts';
 import { Body, Controller, Inject, Post, Req, Res } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import type { Request, Response } from 'express';
-import { AllowTemporaryPassword, Public, Session, SignedIn, type CurrentSession } from '../access/decorators.js';
+import { AllowBlocked, AllowTemporaryPassword, Public, Session, SignedIn, type CurrentSession } from '../access/decorators.js';
 import { CodesService } from '../codes/codes.service.js';
 import type { Db } from '../db/database.js';
 import { accounts } from '../db/schema.js';
@@ -31,7 +31,7 @@ export class AuthController {
     const password = String(field(body, 'password') ?? '').slice(0, 200);
     const account = await this.attempts.guard(phone, async (tx) => {
       const [found] = await tx.select().from(accounts).where(eq(accounts.phone, phone));
-      const usable = found?.status === 'approved' ? found : undefined;
+      const usable = found?.status === 'approved' || found?.status === 'blocked' ? found : undefined;
       return (await passwordMatches(usable?.passwordHash, password)) ? usable! : null;
     });
     // The language chosen before the login becomes the account's, so the next SMS uses it (AC4).
@@ -75,6 +75,7 @@ export class AuthController {
   @Post('password')
   @SignedIn()
   @AllowTemporaryPassword()
+  @AllowBlocked()
   async setPassword(@Body() body: unknown, @Session() session: CurrentSession) {
     // Only the first password is set this way; later changes go through the SMS code.
     if (!session.passwordIsTemporary) throw new ApiError(403, 'P26');
@@ -90,6 +91,7 @@ export class AuthController {
   @Post('logout')
   @SignedIn()
   @AllowTemporaryPassword()
+  @AllowBlocked()
   async logout(@Session() session: CurrentSession, @Res({ passthrough: true }) response: Response) {
     await this.sessions.close(session.tokenHash, response);
     return {};

@@ -28,7 +28,7 @@ export class RegisterController {
     await this.codes.check(phone, 'register', field(body, 'code'));
     const [account] = await this.db.select({ status: accounts.status }).from(accounts).where(eq(accounts.phone, phone));
     if (account?.status === 'pending') return { state: 'pending' };
-    if (account?.status === 'approved') return { state: 'registered' };
+    if (account?.status === 'approved' || account?.status === 'blocked') return { state: 'registered' };
     await this.tickets.issue('register', phone, response);
     return { state: 'form' };
   }

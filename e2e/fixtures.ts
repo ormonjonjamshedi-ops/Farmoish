@@ -18,8 +18,8 @@ export const newPhone = () => `90${digits(7)}`;
 export const refusedPhone = () => `${REFUSED}${digits(7)}`;
 
 export interface Given {
-  phone: string; role: 'firm' | 'shop' | 'admin'; status: 'pending' | 'approved' | 'rejected'; name: string; size: 'small' | 'large';
-  address: string; lat: number; lng: number; reason: string; lang: 'tg' | 'ru'; password: string; temporary: boolean; smsState: string; submittedAt: Date; decidedAt: Date;
+  phone: string; role: 'firm' | 'shop' | 'admin'; status: 'pending' | 'approved' | 'rejected' | 'blocked'; name: string; size: 'small' | 'large';
+  address: string; lat: number; lng: number; reason: string; blockReason: string; lang: 'tg' | 'ru'; password: string; temporary: boolean; smsState: string; submittedAt: Date; decidedAt: Date;
 }
 
 /** An account or request put straight into the database. */
@@ -27,10 +27,10 @@ export async function givenAccount(change: Partial<Given> = {}) {
   const a = { phone: newPhone(), role: 'shop', status: 'approved', name: 'Мағозаи «Баракат»', temporary: false, smsState: 'sent', submittedAt: new Date(), ...change };
   const shop = a.role === 'shop' ? { address: 'Душанбе, кӯчаи Рӯдакӣ 84', lat: 38.56, lng: 68.79 } : {};
   const { rows } = await db.query<{ id: string }>(
-    `insert into accounts (phone, role, status, name, size, address, lat, lng, reject_reason, lang, password_hash, password_is_temporary, sms_state, submitted_at, decided_at)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) returning id`,
+    `insert into accounts (phone, role, status, name, size, address, lat, lng, reject_reason, lang, password_hash, password_is_temporary, sms_state, submitted_at, decided_at, block_reason)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning id`,
     [`+992${a.phone}`, a.role, a.status, a.name, a.size, a.address ?? shop.address, a.lat ?? shop.lat, a.lng ?? shop.lng, a.reason, a.lang,
-      a.password && (await hashPassword(a.password)), a.temporary, a.smsState, a.submittedAt, a.decidedAt ?? (a.status === 'pending' ? null : new Date())],
+      a.password && (await hashPassword(a.password)), a.temporary, a.smsState, a.submittedAt, a.decidedAt ?? (a.status === 'pending' ? null : new Date()), a.blockReason ?? (a.status === 'blocked' ? 'Ҳуҷҷат кӯҳна шуд' : null)],
   );
   return { ...a, id: rows[0]!.id };
 }
@@ -113,3 +113,38 @@ export async function givenLine(shopId: string, firmId: string, product: { id: s
     [shopId, firmId, product.id, l.unit, l.quantity, l.seenPrice, l.seenPieces, product.name]);
   return rows[0]!.id;
 }
+
+/** A firm's card and WhatsApp number, put straight into the database; `null` takes them away. */
+export const givenCard = (firmId: string, card: string | null = '1234567890123456') => db.query(
+  `update accounts set card_number = $2, contact_app = $3, contact_phone = $4 where id = $1`, [firmId, card, card && 'whatsapp', card && '+992900112233']);
+
+export const ordersOf = async (shopId: string) => (await db.query<{ id: string; number: number; payment: string; total: string; status: string }>(
+  'select id, number, payment, total, status from orders where shop_id = $1 order by sent_at', [shopId])).rows;
+export const linesOf = async (shopId: string) => (await db.query<{ product_id: string; quantity: number }>(
+  'select product_id, quantity from basket_lines where shop_id = $1', [shopId])).rows;
+
+let orderNumber = 200_000 + Math.floor(Math.random() * 500_000);
+export interface GivenOrder { status: 'sent' | 'accepted' | 'cancelled' | 'returned' | 'done'; doneAt: Date | null; payment: 'cash' | 'card' | 'credit'; deliveryDay: string | null; acceptedOn: string | null; returnReason: string | null; minutesAgo: number }
+export interface GivenOrderLine { id: string; photoId: string; name: string; code?: string | null; unit?: 'box' | 'piece'; piecesPerBox?: number | null; quantity?: number; price?: number }
+
+/** An order as it would be after sending, put straight into the database. */
+export async function givenOrder(shopId: string, firmId: string, products: GivenOrderLine[], change: Partial<GivenOrder> = {}) {
+  const o = { status: 'sent', payment: 'cash', deliveryDay: null, acceptedOn: null, returnReason: null, minutesAgo: 0, doneAt: null, ...change };
+  const lines = products.map((p) => ({ code: null, unit: 'piece', piecesPerBox: null, quantity: 2, price: 1250, ...p }));
+  const number = (orderNumber += 1);
+  const { rows } = await db.query<{ id: string }>(
+    `insert into orders (number, shop_id, firm_id, send_key, status, payment, total, sent_at, accepted_on, delivery_day, return_reason, done_at)
+     values ($1,$2,$3,$4,$5,$6,$7, now() - make_interval(mins => $8), $9, $10, $11, $12) returning id`,
+    [number, shopId, firmId, randomUUID(), o.status, o.payment, lines.reduce((sum, l) => sum + l.price * l.quantity, 0), o.minutesAgo, o.acceptedOn, o.deliveryDay, o.returnReason, o.doneAt]);
+  for (const [place, l] of lines.entries()) {
+    await db.query(
+      `insert into order_lines (order_id, place, product_id, photo_id, name, code, unit, pieces_per_box, quantity, price) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [rows[0]!.id, place, l.id, l.photoId, l.name, l.code, l.unit, l.piecesPerBox, l.quantity, l.price]);
+  }
+  return { id: rows[0]!.id, number };
+}
+
+/** A notification, put straight into the database, with whole milliseconds like the API writes them: its clock knows no smaller part. */
+export const givenNotice = (accountId: string, orderId: string, code: string, change: { day?: string; reason?: string; minutesAgo?: number; read?: boolean } = {}) => db.query(
+  `insert into notices (account_id, order_id, code, day, reason, created_at, read_at) values ($1,$2,$3,$4,$5, date_trunc('milliseconds', now()) - make_interval(mins => $6), case when $7 then now() end)`,
+  [accountId, orderId, code, change.day ?? null, change.reason ?? null, change.minutesAgo ?? 0, change.read ?? false]);

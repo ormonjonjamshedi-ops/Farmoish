@@ -42,7 +42,8 @@ export const showPrice = (dirams: number) =>
 /** The date in Dushanbe (UTC+5, no summer time) as YYYY-MM-DD. */
 export const dushanbeDay = (time: Date) => new Date(time.getTime() + 5 * 3600_000).toISOString().slice(0, 10);
 
-const isDay = (text: string) => {
+/** A day the calendar has, as YYYY-MM-DD. */
+export const isDay = (text: string) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
   const time = new Date(`${text}T00:00:00Z`);
   return !Number.isNaN(time.getTime()) && time.toISOString().startsWith(text);

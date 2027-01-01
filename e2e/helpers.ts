@@ -73,3 +73,9 @@ export async function setPassword(page: Page, password: string, repeat = passwor
   await page.getByLabel('Паролро боз нависед').fill(repeat);
   await button(page, 'Нигоҳ доштан ва даромадан').click();
 }
+
+/** A request the site itself does not offer at this moment, sent from the open page with its cookies. */
+export const direct = (page: Page, method: string, path: string, body?: object) => page.evaluate(async ([method, path, body]) => {
+  const answer = await fetch(`/api${path}`, { method, ...(body && { headers: { 'content-type': 'application/json' }, body }) });
+  return { status: answer.status, body: await answer.json().catch(() => ({})) as Record<string, unknown> };
+}, [method, path, body && JSON.stringify(body)] as const);

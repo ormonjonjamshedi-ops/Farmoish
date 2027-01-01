@@ -5,14 +5,15 @@ import { useEffect, type ReactNode } from 'react';
 import { useLang, useText } from '../i18n/context';
 import { callApi } from '../lib/api';
 import { Waves } from './art';
+import { Bell, useAccountNow } from './bell';
 import { useReady } from './hydration';
 import { Icon, type IconName } from './icons';
 import { LangSwitch } from './lang-switch';
-import { Logo, Mark } from './parts';
+import { Logo, Mark, Note } from './parts';
 import { Failure, useSend } from './send';
 
-type Place = 'requests' | 'new-firm' | 'catalogue' | 'profile' | 'firms' | 'basket';
-/** `role` gives the profile page its menu; every other page says by `place` whose it is. */
+type Place = 'requests' | 'new-firm' | 'catalogue' | 'profile' | 'firms' | 'basket' | 'orders' | 'notices' | 'blocked';
+/** `role` gives a page both kinds of account have its menu; every other page says by `place` whose it is. */
 interface Props { place: Place; title: string; back?: string; role?: 'firm' | 'shop'; children: ReactNode }
 
 /** Whose pages this browser tab shows: the waiting screen of the profile cannot ask, it takes the last answer. */
@@ -24,11 +25,16 @@ export function AppShell({ place, title, back, role, children }: Props) {
   const lang = useLang();
   const { busy, failure, send } = useSend();
   const ready = useReady();
-  const own: [Place, string, IconName, string][] = [['catalogue', '/catalogue', 'box', t.catalogue], ['profile', '/profile', 'user', t.profile]];
-  const shop: [Place, string, IconName, string][] = [['firms', '/firms', 'firm', t.firms], ['basket', '/basket', 'cart', t.basket], own[1]!];
-  const items: [Place, string, IconName, string][] = place === 'requests' || place === 'new-firm'
+  const orders: [Place, string, IconName, string] = ['orders', '/orders', 'list', t.orders];
+  const profile: [Place, string, IconName, string] = ['profile', '/profile', 'user', t.profile];
+  const own: [Place, string, IconName, string][] = [orders, ['catalogue', '/catalogue', 'box', t.catalogue], profile];
+  const shop: [Place, string, IconName, string][] = [['firms', '/firms', 'firm', t.firms], ['basket', '/basket', 'cart', t.basket], orders, profile];
+  const admin = place === 'requests' || place === 'new-firm';
+  const now = useAccountNow(!admin);
+  const bell = !admin && <Bell unread={now?.unread ?? 0} here={place === 'notices'} />;
+  const items: [Place, string, IconName, string][] = admin
     ? [['requests', '/admin/requests', 'list', t.requests], ['new-firm', '/admin/firms/new', 'plus', t.newFirm]]
-    : role === 'shop' || place === 'firms' || place === 'basket' ? shop : role === 'firm' || place === 'catalogue' ? own : own.slice(1);
+    : role === 'shop' || place === 'firms' || place === 'basket' ? shop : role === 'firm' || place === 'catalogue' ? own : [profile];
 
   const forShop = items === shop;
   const forFirm = items === own;
@@ -45,7 +51,7 @@ export function AppShell({ place, title, back, role, children }: Props) {
   return (
     <div className="app">
       <Waves />
-      <header className="app-top"><Logo /><LangSwitch lang={lang} /></header>
+      <header className="app-top"><Logo /><div className="row">{bell}<LangSwitch lang={lang} /></div></header>
       <div className="board">
         <nav className="nav">
           <Mark />
@@ -62,10 +68,12 @@ export function AppShell({ place, title, back, role, children }: Props) {
             </div>
             <div className="row wide-only">
               {place === 'requests' && !back && <Link className="button dark" href="/admin/firms/new"><Icon name="plus" size={20} />{t.addFirm}</Link>}
+              {bell}
               <LangSwitch lang={lang} />
             </div>
           </div>
           <Failure failure={failure} retry={signOut} />
+          {now?.blockReason && place !== 'blocked' && <div className="no-print"><Note code="P58" icon="lock" values={{ reason: now.blockReason }} /></div>}
           {children}
         </main>
       </div>

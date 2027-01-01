@@ -16,6 +16,13 @@ export function showDay(day: string, lang: Lang) {
   return `${date} ${MONTHS[lang][month - 1]}${year === inDushanbe(new Date()).getUTCFullYear() ? '' : ` ${year}`}`;
 }
 
+/** 2027-01 → Январ 2027. Russian names a month alone in another form than after a date. */
+export function showMonth(month: string, lang: Lang) {
+  const [year, number] = month.split('-').map(Number) as [number, number];
+  const name = lang === 'tg' ? MONTHS.tg[number - 1]! : new Intl.DateTimeFormat('ru', { month: 'long', timeZone: 'UTC' }).format(Date.UTC(year, number - 1));
+  return `${name[0]!.toUpperCase()}${name.slice(1)} ${year}`;
+}
+
 /** 27 декабр, 09:14, with the year when it is not this one. */
 export function showDate(time: string, lang: Lang) {
   const date = inDushanbe(new Date(time));

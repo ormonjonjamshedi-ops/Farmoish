@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, inArray, ne } from 'drizzle-orm';
 import { CodesService } from '../codes/codes.service.js';
 import type { Db } from '../db/database.js';
 import { accounts } from '../db/schema.js';
@@ -9,10 +9,10 @@ import { DB } from '../tokens.js';
 export class PasswordReset {
   constructor(@Inject(DB) private readonly db: Db, @Inject(CodesService) private readonly codes: CodesService) {}
 
-  /** Only an approved firm or shop can get a new password this way; the admin's is the developer's job. */
+  /** Only a firm or shop that may sign in (approved or blocked) can get a new password this way; the admin's is the developer's job. */
   async account(phone: string) {
     const [found] = await this.db.select().from(accounts)
-      .where(and(eq(accounts.phone, phone), eq(accounts.status, 'approved'), ne(accounts.role, 'admin')));
+      .where(and(eq(accounts.phone, phone), inArray(accounts.status, ['approved', 'blocked']), ne(accounts.role, 'admin')));
     return found;
   }
 

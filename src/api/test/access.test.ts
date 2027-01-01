@@ -27,15 +27,15 @@ describe('closed by default', () => {
     expect(res.body).toEqual({ code: 'P26', reason: 'none' });
   });
 
-  it('[001-AC58] every non-public route refuses a visitor and a wrong role', async () => {
-    const shop = await t.signIn({ role: 'shop' });
+  it('[001-AC58] [004-AC62] every non-public route refuses a visitor and a wrong role', async () => {
+    const others = [await t.signIn({ role: 'shop' }), await t.signIn({ role: 'firm' })];
     const routes = listRoutes(t.app).filter((route) => !route.isPublic);
     expect(routes.length).toBeGreaterThan(0);
     for (const route of routes) {
       const path = route.path.replace(/:\w+/g, '00000000-0000-0000-0000-000000000000');
       expect((await t.request(route.method, path)).status, `${route.method} ${path}`).toBe(401);
-      if (route.adminOnly) {
-        const res = await t.request(route.method, path, { cookie: shop.cookie });
+      for (const other of route.adminOnly ? others : []) {
+        const res = await t.request(route.method, path, { cookie: other.cookie });
         expect(res.status, `${route.method} ${path}`).toBe(403);
         expect(res.body).toEqual({ code: 'P26' });
       }

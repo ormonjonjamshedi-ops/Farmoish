@@ -14,6 +14,17 @@ export function changeBasket<T>(method: string, path: string, body?: object): Pr
   return request;
 }
 
+/** Resolves when no change of a basket is on its way any more. */
+export async function settled() {
+  let at: number;
+  do {
+    at = changes;
+    await last;
+    // A field that saves one number after another asks again right after the answer.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  } while (at !== changes);
+}
+
 /**
  * The browser's way back shows a page as it was kept. When a basket was changed since the site was opened, the page reads
  * its data once more, quietly: a failed read leaves the page as it is. (Next's own refresh would load the whole page
