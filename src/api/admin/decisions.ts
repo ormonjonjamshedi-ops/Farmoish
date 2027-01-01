@@ -5,7 +5,7 @@ import { generatePassword, hashPassword } from '../auth/passwords.js';
 import type { Db } from '../db/database.js';
 import { accounts, files } from '../db/schema.js';
 import { ApiError } from '../errors.js';
-import { FILES, type FileStore } from '../files/store.js';
+import { FILES, removeUnused, type FileStore } from '../files/store.js';
 import { field, phoneFrom } from '../input.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
 import { DB } from '../tokens.js';
@@ -74,7 +74,7 @@ export class Decisions {
       }).returning();
       return created!;
     });
-    await Promise.all(replaced.map((file) => this.store.remove(file)));
+    await removeUnused(this.store, replaced);
     return this.messages.send(account, 'P15', { password });
   }
 
