@@ -58,7 +58,7 @@ test('[004-AC31] without a day it is P56', async ({ page, context }) => {
   const g = await given();
   await open(context, page, g, 'firm');
   await button(page, 'Қабул кардан').click();
-  await sees(page, 'P56');
+  await expect(main(page)).toContainText(text('P56').replace('{day}', shown(7)));
   expect(await status(g)).toBe('sent');
   await shot(page, '004-AC31');
 });

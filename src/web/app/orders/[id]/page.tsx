@@ -5,6 +5,7 @@ import { ui } from '../../../i18n/ui';
 import { currentAccount, homeOf, readApi } from '../../../lib/server-api';
 import { AppShell } from '../../../ui/app-shell';
 import { Note } from '../../../ui/parts';
+import { FirmActions } from './firm-actions';
 import { DeliveryNote } from './note';
 import { ShopActions } from './shop-actions';
 
@@ -20,7 +21,8 @@ export default async function Order({ params, searchParams }: { params: Promise<
       {changed && me.role === 'shop' && <div className="no-print"><Note code="P68" tone="good" icon="check" /></div>}
       {moved && <div className="no-print"><Note code="P52" tone="info" /></div>}
       <DeliveryNote order={order} side={me.role} lang={lang}>
-        {me.role === 'shop' && <ShopActions order={order as ShopOrder} />}
+        {/* A new state of the order starts its buttons anew: nothing chosen for the earlier one stays. */}
+        {me.role === 'shop' ? <ShopActions key={order.version} order={order as ShopOrder} /> : <FirmActions key={order.version} order={order as FirmOrder} />}
       </DeliveryNote>
     </AppShell>
   );

@@ -300,6 +300,9 @@ img.ring { object-fit: contain; }
 .row.wrap { flex-wrap: wrap; }
 .product.order-row { grid-template-columns: minmax(0, 1fr); }
 .order-row .about { justify-items: stretch; }
+.choices.days { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.choices.days .choice { padding: 4px 8px; text-align: center; }
+.choices.days small { font-size: 0.875rem; font-weight: 400; }
 .order-row a.title { font-size: 1.0625rem; }
 .order-line { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: start; }
 .order-line img { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; background: #e9eef3; }
