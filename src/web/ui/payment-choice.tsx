@@ -3,10 +3,9 @@
 import type { MessageKey, Payment } from '@farmoish/contracts';
 import { useId } from 'react';
 import { useText } from '../i18n/context';
+import { PAY_LABEL } from '../lib/pay-label';
 import { useEarlyChoice } from './hydration';
 import { FieldError } from './parts';
-
-export const PAY_LABEL = { cash: 'payCash', card: 'payCard', credit: 'payCredit' } as const;
 
 /** How the shop will pay. Nothing is chosen beforehand (004-AC4); only what the firm can take is offered. */
 export function PaymentChoice({ payments, value, error, onChange }: { payments: Payment[]; value?: Payment; error?: MessageKey; onChange: (payment: Payment) => void }) {

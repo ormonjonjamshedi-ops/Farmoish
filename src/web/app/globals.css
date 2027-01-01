@@ -294,3 +294,25 @@ img.ring { object-fit: contain; }
 @media (min-width: 1200px) { .posts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .post .tag { white-space: normal; }
 @media (min-width: 900px) and (max-width: 1199px) { .columns:has(> .post) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Orders: the list, the накладной and its printing */
+.tag.info { background: #e9ecff; color: var(--blue-ink); }
+.row.wrap { flex-wrap: wrap; }
+.product.order-row { grid-template-columns: minmax(0, 1fr); }
+.order-row .about { justify-items: stretch; }
+.order-row a.title { font-size: 1.0625rem; }
+.order-line { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: start; }
+.order-line img { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; background: #e9eef3; }
+.order-line .about { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+/* Four places and the way out do not fit at their usual width on a narrow phone. */
+@media (max-width: 479px) { .nav a, .nav button { flex: 1; min-width: 0; } }
+@media print {
+  .app-top, .nav, .bg, .no-print, .round, .lang, .offline, button, .button { display: none !important; }
+  body, .app, .board, .body, .card { background: #fff !important; box-shadow: none !important; }
+  .app { min-height: 0; padding: 0; }
+  .board { display: block; border-radius: 0; }
+  .body { padding: 0; gap: 8px; }
+  .columns { grid-template-columns: minmax(0, 1fr) !important; }
+  .card { padding: 8px 0; border-radius: 0; }
+  .order-line { break-inside: avoid; }
+}
