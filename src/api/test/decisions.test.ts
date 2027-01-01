@@ -126,6 +126,14 @@ describe('admin adds a firm', () => {
     expect(await t.db.select().from(files)).toEqual([]);
   });
 
+  it('[001-AC37] [001-AC62] the firm gets its password when an old file cannot be removed from the disk', async () => {
+    const old = await givenAccount(t, { phone: '+992900112233', status: 'rejected', rejectReason: 'x' });
+    t.disk.keeps = [(await givenFile(t, old.id, 'document')).storedName];
+    const res = await addFirm();
+    expect([res.status, res.body]).toEqual([201, { smsFailed: false }]);
+    expect((await login('900112233', passwordIn(t.sms.sent[0]!.text))).body).toEqual({ step: 'set-password' });
+  });
+
   it('[001-AC31] a shop cannot call these', async () => {
     const shop = await t.signIn({ role: 'shop' });
     const res = await t.request('POST', '/api/admin/firms', { cookie: shop.cookie, body: {} });
