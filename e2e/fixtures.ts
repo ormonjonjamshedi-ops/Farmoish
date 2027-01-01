@@ -113,3 +113,12 @@ export async function givenLine(shopId: string, firmId: string, product: { id: s
     [shopId, firmId, product.id, l.unit, l.quantity, l.seenPrice, l.seenPieces, product.name]);
   return rows[0]!.id;
 }
+
+/** A firm's card and WhatsApp number, put straight into the database; `null` takes them away. */
+export const givenCard = (firmId: string, card: string | null = '1234567890123456') => db.query(
+  `update accounts set card_number = $2, contact_app = $3, contact_phone = $4 where id = $1`, [firmId, card, card && 'whatsapp', card && '+992900112233']);
+
+export const ordersOf = async (shopId: string) => (await db.query<{ id: string; number: number; payment: string; total: string; status: string }>(
+  'select id, number, payment, total, status from orders where shop_id = $1 order by sent_at', [shopId])).rows;
+export const linesOf = async (shopId: string) => (await db.query<{ product_id: string; quantity: number }>(
+  'select product_id, quantity from basket_lines where shop_id = $1', [shopId])).rows;
