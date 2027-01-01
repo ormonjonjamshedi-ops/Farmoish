@@ -24,6 +24,7 @@ const tg = {
   discount: 'Тахфиф барои коробка (ихтиёрӣ)', discountPrice: 'Нархи тахфифи коробка, сомонӣ', discountDay: 'Рӯзи охири тахфиф', discountRemove: 'Гирифтани тахфиф', discountUntil: 'Тахфиф то {day}', search: 'Ҷустуҷӯ', searchHint: 'Номи мол ё код', scan: 'Скан кардани код', scanHint: 'Камераро ба коди қуттӣ рост кунед', close: 'Пӯшидан', logo: 'Логотип',
   productCode: 'Коди мол', boxUnit: 'Коробка', pieceUnit: 'Штук', somoni: 'сомонӣ', inBox: '{n} штук', hiddenMark: 'Пинҳон',
   firms: 'Фирмаҳо', basket: 'Корзина', toBasket: 'Ба корзина', quantity: 'Миқдор', unit: 'Воҳид', inBasket: 'Дар корзина: {n}', less: 'Кам кардан', more: 'Зиёд кардан', boxShort: 'коробка', pieceShort: 'штук', lineCount: 'Сатрҳо: {n}', productCount: 'Молҳо: {n}', total: 'Ҳамагӣ',
+  payment: 'Пардохт ба карта', paymentHint: 'Мағоза «Ба карта»-ро интихоб карда метавонад, вақте ки ҳам карта ва ҳам рақамро нависед.', cardNumber: 'Рақами карта', receiptApp: 'Квитансия куҷо фиристода шавад?', receiptPhone: 'Рақами WhatsApp ё Telegram', saved: 'Нигоҳ дошта шуд',
 };
 
 const ru: typeof tg = {
@@ -49,6 +50,7 @@ const ru: typeof tg = {
   discount: 'Скидка на коробку (необязательно)', discountPrice: 'Цена коробки со скидкой, сомони', discountDay: 'Последний день скидки', discountRemove: 'Убрать скидку', discountUntil: 'Скидка до {day}', search: 'Найти', searchHint: 'Название или код товара', scan: 'Сканировать код', scanHint: 'Наведите камеру на код на коробке', close: 'Закрыть', logo: 'Логотип',
   productCode: 'Код товара', boxUnit: 'Коробка', pieceUnit: 'Штука', somoni: 'сомони', inBox: '{n} шт.', hiddenMark: 'Скрыт',
   firms: 'Фирмы', basket: 'Корзина', toBasket: 'В корзину', quantity: 'Количество', unit: 'Единица', inBasket: 'В корзине: {n}', less: 'Меньше', more: 'Больше', boxShort: 'кор.', pieceShort: 'шт.', lineCount: 'Позиций: {n}', productCount: 'Товаров: {n}', total: 'Итого',
+  payment: 'Оплата на карту', paymentHint: 'Магазин сможет выбрать «На карту», когда указаны и карта, и номер.', cardNumber: 'Номер карты', receiptApp: 'Куда присылать квитанцию?', receiptPhone: 'Номер WhatsApp или Telegram', saved: 'Сохранено',
 };
 
 export const ui: Record<Lang, typeof tg> = { tg, ru };

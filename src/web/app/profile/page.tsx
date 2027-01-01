@@ -6,6 +6,7 @@ import { mapTiles } from '../../lib/tiles';
 import { PhotoCard, ShopCards, WhoCard } from '../../ui/account-cards';
 import { AppShell } from '../../ui/app-shell';
 import { LogoCard } from './logo';
+import { PaymentCard } from './payment';
 
 /** A firm sees its name, number (AC49) and logo (002-AC28), a shop also its documents, place and photo (AC48). */
 export default async function Profile() {
@@ -19,7 +20,12 @@ export default async function Profile() {
           <WhoCard role={me.role} name={me.name} phone={me.phone} />
           {me.role === 'shop' && <ShopCards shop={me} tiles={mapTiles()} />}
         </div>
-        {me.role === 'shop' ? <PhotoCard photo={me.photo} /> : <LogoCard logo={me.logo} />}
+        {me.role === 'shop' ? <PhotoCard photo={me.photo} /> : (
+          <div className="stack">
+            <LogoCard logo={me.logo} />
+            <PaymentCard payment={me.payment!} />
+          </div>
+        )}
       </div>
     </AppShell>
   );

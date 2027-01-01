@@ -1,5 +1,5 @@
 import 'server-only';
-import type { MessageKey } from '@farmoish/contracts';
+import type { ContactApp, MessageKey } from '@farmoish/contracts';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import type { ApiFailure } from './api';
@@ -10,6 +10,8 @@ export interface FileView { id: string; mime: string; name: string }
 export interface Me {
   role: 'firm' | 'shop' | 'admin'; name: string; phone: string; mustSetPassword: boolean;
   address?: string; lat?: number; lng?: number; documents?: FileView[]; photo?: FileView | null; logo?: { id: string } | null;
+  payment?: { card: string | null; app: ContactApp | null; phone: string | null };
+  blockReason?: string;
 }
 
 /** Asks the API as the person who opened the page. */
