@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dushanbeDay } from '../src/contracts/product.js';
-import { givenAccount, givenCard, givenFile, givenLine, givenNotice, givenOrder, givenProduct, lastCode, newPhone, signIn } from './fixtures.js';
+import { givenAccount, givenCard, givenClaim, givenConfirmed, givenFile, givenLine, givenNotice, givenOrder, givenProduct, lastCode, newPhone, signIn } from './fixtures.js';
 import { fakeTiles } from './helpers.js';
 
 const LONG = 'Ҷамъиятидорииномаҳдуд'.repeat(9);
@@ -12,7 +12,7 @@ async function fits(page: Page, name: string) {
     await page.setViewportSize({ width, height: 844 });
     const out = await page.evaluate(() => {
       const wide = document.documentElement.scrollWidth - window.innerWidth;
-      const sticking = [...document.querySelectorAll('.button, .tag, .status .name, .lang button, h1, h2, dd, .title, .price, .text, .note, .error, .content, .card, .board, .notice, .month, .choice, .order-line, .bell, .unread-count, .fact')]
+      const sticking = [...document.querySelectorAll('.button, .tag, .status .name, .lang button, h1, h2, dd, .title, .price, .text, .note, .error, .content, .card, .board, .notice, .month, .choice, .order-line, .bell, .unread-count, .fact, .comment, .total, .claim-line, .claim-pick, .claim-pick .about')]
         .filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' && e.clientWidth > 0)
         .map((e) => `${e.className || e.tagName}: ${e.textContent!.slice(0, 40)}`);
       return { wide: Math.max(0, wide), sticking };
@@ -178,6 +178,87 @@ for (const lang of ['tg', 'ru'] as const) {
       await page.locator('.button.danger').click();
       await expect(page.locator('.error')).toBeVisible();
       await fits(page, 'blocking without a reason');
+    });
+
+    /** Names of 100 characters, the largest sums, and a comment and a reason of 500 signs without a space. */
+    async function returns() {
+      const name = LONG.slice(0, 100);
+      const day = (after: number) => dushanbeDay(new Date(Date.now() + after * 86_400_000));
+      const firm = await givenAccount({ lang, role: 'firm', name });
+      const shop = await givenAccount({ lang, name, address: LONG });
+      const box = { ...(await givenProduct(firm.id, { name })), code: 'W'.repeat(50), unit: 'box' as const, piecesPerBox: 10_000, quantity: 10_000, price: 99_999_999 };
+      const order = (status: 'accepted' | 'claimed' | 'done') => givenOrder(shop.id, firm.id, [box, { ...box, unit: 'piece', piecesPerBox: null }], { status, acceptedOn: day(0), deliveryDay: day(1) });
+      const claim = { comment: 'Ш'.repeat(500), lines: [{ place: 0, quantity: 9_999, reason: 'wrong' as const }, { place: 1, quantity: 10_000, reason: 'short' as const }] };
+      const open = await order('accepted');
+      const waiting = await order('claimed');
+      const refused = await order('accepted');
+      const late = await order('claimed');
+      const done = await order('done');
+      await givenConfirmed(open.id, 'firm');
+      await givenClaim(waiting.id, { ...claim, answerBy: day(3) });
+      await givenClaim(refused.id, { ...claim, state: 'rejected', answerBy: day(3), answerReason: 'Ш'.repeat(500) });
+      for (const side of ['firm', 'shop'] as const) await givenConfirmed(refused.id, side);
+      await givenClaim(late.id, { ...claim, answerBy: day(-1) });
+      await givenClaim(done.id, { ...claim, state: 'accepted', answerBy: day(3) });
+      for (const code of ['P80', 'P83']) await givenNotice(shop.id, open.id, code);
+      await givenNotice(shop.id, refused.id, 'P84', { reason: 'Ш'.repeat(500) });
+      await givenNotice(firm.id, open.id, 'P81');
+      await givenNotice(firm.id, waiting.id, 'P82', { day: day(3) });
+      return { firm, shop, open, waiting, pages: ['/notices', '/orders', ...[open, waiting, refused, late, done].map(({ id }) => `/orders/${id}`)] };
+    }
+    const look = async (page: Page, paths: string[]) => {
+      for (const path of paths) {
+        await page.goto(path);
+        await expect(page.locator('.bone')).toHaveCount(0);
+        await fits(page, path);
+      }
+    };
+    /** The one large button of the page's own card. */
+    const press = (page: Page, kind: 'primary' | 'danger') => page.locator(`.card .button.${kind}`).click();
+
+    test(`[005-AC2] [005-AC13] [005-AC14] [005-AC19] the shop's pages of delivery and return fit, also with names of 100 characters, ${lang}`, async ({ page, context }) => {
+      const { shop, open, pages } = await returns();
+      await signIn(context, shop.id);
+      await look(page, [...pages, `/orders/${open.id}/return`]);
+      await press(page, 'primary');
+      await expect(page.locator('.error')).toBeVisible();
+      await fits(page, 'nothing chosen');
+      for (const box of await page.getByRole('checkbox').all()) await box.check();
+      await press(page, 'primary');
+      await expect(page.locator('.error')).toBeVisible();
+      await fits(page, 'no reason');
+      for (const line of await page.locator('.claim-line').all()) await line.locator('.choice').first().click();
+      await press(page, 'primary');
+      await expect(page.locator('.error')).toBeVisible();
+      await fits(page, 'no quantity');
+      for (const line of await page.locator('.claim-line').all()) await line.locator('.stepper input').fill('10000');
+      await page.locator('textarea').fill('Ш'.repeat(501));
+      await press(page, 'primary');
+      await expect(page.locator('.button.danger')).toBeVisible();
+      await fits(page, 'the question before sending');
+      await press(page, 'danger');
+      await expect(page.locator('.error')).toBeVisible();
+      await fits(page, 'a comment that is too long');
+      await page.goto(`/orders/${open.id}`);
+      await press(page, 'primary');
+      await expect(page.locator('.note.bad')).toBeVisible();
+      await fits(page, 'the question before confirming');
+    });
+
+    test(`[005-AC1] [005-AC20] [005-AC22] [005-AC24] the firm's pages of delivery and return fit, also with names of 100 characters, ${lang}`, async ({ page, context }) => {
+      const { firm, waiting, pages } = await returns();
+      await signIn(context, firm.id);
+      await look(page, pages);
+      await page.goto(`/orders/${waiting.id}`);
+      await press(page, 'primary');
+      await expect(page.locator('.note.bad')).toBeVisible();
+      await fits(page, 'the question before accepting');
+      await page.goto(`/orders/${waiting.id}`);
+      await press(page, 'danger');
+      await page.locator('textarea').fill('Ш'.repeat(501));
+      await press(page, 'danger');
+      await expect(page.locator('.error')).toBeVisible();
+      await fits(page, 'a reason that is too long');
     });
   });
 }

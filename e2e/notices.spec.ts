@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { dushanbeDay } from '../src/contracts/product.js';
-import { givenAccount, givenNotice, givenOrder, givenProduct, givenSignedIn, signIn } from './fixtures.js';
+import { givenAccount, givenClaim, givenNotice, givenOrder, givenProduct, givenSignedIn, signIn } from './fixtures.js';
 import { breakApi, button, direct, repairApi, sees, shot, text } from './helpers.js';
 
 const day = (after: number) => dushanbeDay(new Date(Date.now() + after * 86_400_000));
@@ -130,4 +130,64 @@ test('[004-AC47] P14 when there is none', async ({ page, context }) => {
   await page.goto('/notices');
   await sees(page, 'P14');
   await shot(page, '004-AC47');
+});
+
+const taken = { status: 'accepted', acceptedOn: day(0), deliveryDay: day(1) } as const;
+/** A move of delivery and return by the person signed in, on the order as it is now. */
+async function move(page: Page, side: 'shop' | 'firm', id: string, action: string, body: object = {}) {
+  const { version } = (await direct(page, 'GET', `/${side}/orders/${id}`)).body;
+  expect((await direct(page, 'POST', `/${side}/orders/${id}/${action}`, { version, ...body })).status, action).toBeLessThan(300);
+}
+
+test('[005-AC33] the first confirmation is told to the other side, also after a return; the second to nobody', async ({ page, context }) => {
+  const g = await given(taken);
+  const after = await givenOrder(g.shop.id, g.firm.id, [await givenProduct(g.firm.id)], taken);
+  await givenClaim(after.id, { state: 'rejected', answerBy: day(3), lines: [{ place: 0, quantity: 1 }] });
+  await as(context, page, g.firm.id, '/orders');
+  await move(page, 'firm', g.order.id, 'confirm');
+  await as(context, page, g.shop.id, '/notices');
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText(says('P80', { name: 'Орди Суғд', number: String(g.order.number) }));
+  await shot(page, '005-AC33');
+  await move(page, 'shop', g.order.id, 'confirm');
+  await move(page, 'shop', after.id, 'confirm');
+  await as(context, page, g.firm.id, '/notices');
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText(says('P81', { name: 'Мағозаи «Наврӯз»', number: String(after.number) }));
+  await shot(page, '005-AC33', '-firm');
+  await move(page, 'firm', after.id, 'confirm');
+  await as(context, page, g.shop.id, '/notices');
+  await expect(rows(page)).toHaveCount(1);
+});
+
+test('[005-AC34] the firm reads of a return once, with the last day for its answer', async ({ page, context }) => {
+  const g = await given(taken);
+  await as(context, page, g.shop.id, '/orders');
+  const [line] = (await direct(page, 'GET', `/shop/orders/${g.order.id}`)).body.lines as { id: string }[];
+  await move(page, 'shop', g.order.id, 'claim', { lines: [{ id: line!.id, quantity: 1, reason: 'short' }] });
+  await as(context, page, g.firm.id, '/notices');
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText(says('P82', { name: 'Мағозаи «Наврӯз»', number: String(g.order.number), day: shown(3) }));
+  await shot(page, '005-AC34');
+});
+
+test('[005-AC35] the shop reads the answer to its return, with the reason if there is one', async ({ page, context }) => {
+  const g = await given();
+  const waiting = async () => {
+    const order = await givenOrder(g.shop.id, g.firm.id, [await givenProduct(g.firm.id)], { ...taken, status: 'claimed' });
+    await givenClaim(order.id, { answerBy: day(3), lines: [{ place: 0, quantity: 1 }] });
+    return order;
+  };
+  const [yes, no, silent] = [await waiting(), await waiting(), await waiting()];
+  await as(context, page, g.firm.id, '/orders');
+  await move(page, 'firm', yes.id, 'claim/accept');
+  await move(page, 'firm', no.id, 'claim/reject', { reason: 'Мол дуруст буд' });
+  await move(page, 'firm', silent.id, 'claim/reject');
+  await as(context, page, g.shop.id, '/notices');
+  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page).nth(0)).toContainText(`«Орди Суғд» возврати заявкаи № ${silent.number}-ро рад кард`);
+  await expect(rows(page).nth(0)).not.toContainText('Сабаб');
+  await expect(rows(page).nth(1)).toContainText(says('P84', { name: 'Орди Суғд', number: String(no.number), reason: 'Мол дуруст буд' }));
+  await expect(rows(page).nth(2)).toContainText(says('P83', { name: 'Орди Суғд', number: String(yes.number) }));
+  await shot(page, '005-AC35');
 });
