@@ -7,6 +7,7 @@ const shapes = {
   firm: <><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z" /><circle cx="7" cy="18" r="2" /><circle cx="17.5" cy="18" r="2" /></>,
   cart: <><path d="M3 4h2.5l2.3 11h10.4l2.3-8H6.2" /><circle cx="9.5" cy="19.5" r="1.6" /><circle cx="17" cy="19.5" r="1.6" /></>,
   phone: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2" />,
+  bell: <path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10zM10 20a2.2 2.2 0 0 0 4 0" />,
   minus: <path d="M5 12h14" />,
   next: <path d="M9 5l7 7-7 7" />, back: <path d="M15 5l-7 7 7 7" />, check: <path d="M5 13l4.5 4.5L19 7" />, close: <path d="M6 6l12 12M18 6L6 18" />,
   warn: <><circle cx="12" cy="12" r="9" /><path d="M12 7v6M12 16.5v.1" /></>, clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" /></>,

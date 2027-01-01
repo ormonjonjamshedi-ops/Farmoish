@@ -144,7 +144,7 @@ export async function givenOrder(shopId: string, firmId: string, products: Given
   return { id: rows[0]!.id, number };
 }
 
-/** A notification, put straight into the database. */
+/** A notification, put straight into the database, with whole milliseconds like the API writes them: its clock knows no smaller part. */
 export const givenNotice = (accountId: string, orderId: string, code: string, change: { day?: string; reason?: string; minutesAgo?: number; read?: boolean } = {}) => db.query(
-  `insert into notices (account_id, order_id, code, day, reason, created_at, read_at) values ($1,$2,$3,$4,$5, now() - make_interval(mins => $6), case when $7 then now() end)`,
+  `insert into notices (account_id, order_id, code, day, reason, created_at, read_at) values ($1,$2,$3,$4,$5, date_trunc('milliseconds', now()) - make_interval(mins => $6), case when $7 then now() end)`,
   [accountId, orderId, code, change.day ?? null, change.reason ?? null, change.minutesAgo ?? 0, change.read ?? false]);

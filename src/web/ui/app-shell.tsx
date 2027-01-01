@@ -5,13 +5,14 @@ import { useEffect, type ReactNode } from 'react';
 import { useLang, useText } from '../i18n/context';
 import { callApi } from '../lib/api';
 import { Waves } from './art';
+import { Bell, useAccountNow } from './bell';
 import { useReady } from './hydration';
 import { Icon, type IconName } from './icons';
 import { LangSwitch } from './lang-switch';
 import { Logo, Mark } from './parts';
 import { Failure, useSend } from './send';
 
-type Place = 'requests' | 'new-firm' | 'catalogue' | 'profile' | 'firms' | 'basket' | 'orders';
+type Place = 'requests' | 'new-firm' | 'catalogue' | 'profile' | 'firms' | 'basket' | 'orders' | 'notices';
 /** `role` gives a page both kinds of account have its menu; every other page says by `place` whose it is. */
 interface Props { place: Place; title: string; back?: string; role?: 'firm' | 'shop'; children: ReactNode }
 
@@ -28,7 +29,10 @@ export function AppShell({ place, title, back, role, children }: Props) {
   const profile: [Place, string, IconName, string] = ['profile', '/profile', 'user', t.profile];
   const own: [Place, string, IconName, string][] = [orders, ['catalogue', '/catalogue', 'box', t.catalogue], profile];
   const shop: [Place, string, IconName, string][] = [['firms', '/firms', 'firm', t.firms], ['basket', '/basket', 'cart', t.basket], orders, profile];
-  const items: [Place, string, IconName, string][] = place === 'requests' || place === 'new-firm'
+  const admin = place === 'requests' || place === 'new-firm';
+  const now = useAccountNow(!admin);
+  const bell = !admin && <Bell unread={now?.unread ?? 0} here={place === 'notices'} />;
+  const items: [Place, string, IconName, string][] = admin
     ? [['requests', '/admin/requests', 'list', t.requests], ['new-firm', '/admin/firms/new', 'plus', t.newFirm]]
     : role === 'shop' || place === 'firms' || place === 'basket' ? shop : role === 'firm' || place === 'catalogue' ? own : [profile];
 
@@ -47,7 +51,7 @@ export function AppShell({ place, title, back, role, children }: Props) {
   return (
     <div className="app">
       <Waves />
-      <header className="app-top"><Logo /><LangSwitch lang={lang} /></header>
+      <header className="app-top"><Logo /><div className="row">{bell}<LangSwitch lang={lang} /></div></header>
       <div className="board">
         <nav className="nav">
           <Mark />
@@ -64,6 +68,7 @@ export function AppShell({ place, title, back, role, children }: Props) {
             </div>
             <div className="row wide-only">
               {place === 'requests' && !back && <Link className="button dark" href="/admin/firms/new"><Icon name="plus" size={20} />{t.addFirm}</Link>}
+              {bell}
               <LangSwitch lang={lang} />
             </div>
           </div>
