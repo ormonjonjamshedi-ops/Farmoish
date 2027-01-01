@@ -6,8 +6,8 @@ Where we are. Updated by the workflow; read at session start.
 - 001, 002, 003, 004 and 009 are merged into `main` (the last one, 004, with PR 7).
 - Before launch: scan 10–20 real boxes with a phone over HTTPS (002-AC4, 002-AC7, 003-AC11), look at the shop's pages with real product photos, print a накладной on a real printer.
 - Owner to decide: the admin cannot open the catalogue of a blocked firm, while R-044 says the admin sees every firm's catalogue.
-- 005 (delivery, receipt and return by the shop): spec and TZ 1.5 and the plan (12 tasks, ADR-0012 … 0014) approved on `work/2027-01-01-005-delivery-return`, no code yet.
-- Next: `/aw:implement 005` in a fresh session; it stops after T10 for the owner to look.
+- 005 (delivery, receipt and return by the shop): all 12 tasks are built on `work/2027-01-01-005-delivery-return`, nothing pushed; the owner saw and accepted the screens of T10 on 2027-01-02.
+- Next: `/aw:verify 005`.
 
 ## Done
 - 001 registration, admin approval and login — 2026-12-30.
