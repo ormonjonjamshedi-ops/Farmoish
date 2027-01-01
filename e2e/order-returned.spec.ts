@@ -88,8 +88,9 @@ test('[005-AC22] [005-AC27] after a part was accepted: the rest above, the retur
   });
   await shot(page, '005-AC22');
   await page.emulateMedia({ media: 'print' });
-  await expect(back(page)).toBeVisible();
-  await expect(back(page)).toContainText('2 × 120,00 сомонӣ');
+  for (const part of ['Орди навъи аъло', '2 × 120,00 сомонӣ', 'Вайрон', 'Равған 5 л', '2 × 12,50 сомонӣ', 'Кам омад']) await expect(back(page).getByText(part, { exact: true }), part).toBeVisible();
+  for (const unit of await back(page).getByText('Штук', { exact: true }).all()) await expect(unit).toBeVisible();
+  await expect(back(page).getByText('Штук', { exact: true })).toHaveCount(2);
   await expect(page.getByText('Ду халта дарида')).toBeHidden();
   await expect(page.getByText(text('P88'))).toBeHidden();
   await shot(page, '005-AC27', '-print');
@@ -104,6 +105,11 @@ test('[005-AC23] [005-AC27] everything accepted: «Возврат», goods and s
     await expect(back(page)).toContainText('2 × 12,50 сомонӣ');
   });
   await shot(page, '005-AC23');
+  await page.emulateMedia({ media: 'print' });
+  await tag(page, 'Возврат');
+  await expect(goods(page).getByText('5 × 120,00 сомонӣ', { exact: true })).toBeVisible();
+  await expect(back(page).getByText('5 × 120,00 сомонӣ', { exact: true })).toBeVisible();
+  await shot(page, '005-AC27', '-all-print');
 });
 
 test('[005-AC24] [005-AC41] a waiting or rejected return stays on the page and off the paper', async ({ page, context }) => {
@@ -112,7 +118,7 @@ test('[005-AC24] [005-AC41] a waiting or rejected return stays on the page and o
   await both(context, page, rejected, async () => {
     await expect(main(page)).toContainText(text('P91').replace('{reason}', 'Мол дуруст аст'));
     await expect(goods(page)).toContainText('Ҳамагӣ: 625,00 сомонӣ');
-    await expect(back(page)).toContainText('Вайрон');
+    for (const part of ['2 × 120,00 сомонӣ', 'Вайрон', '2 × 12,50 сомонӣ', 'Кам омад', 'Ду халта дарида']) await expect(back(page), part).toContainText(part);
   });
   await shot(page, '005-AC24');
   for (const g of [waiting, rejected]) {

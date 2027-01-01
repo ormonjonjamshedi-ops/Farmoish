@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { dushanbeDay } from '../src/contracts/product.js';
 import { db, givenAccount, givenConfirmed, givenOrder, givenProduct, signIn } from './fixtures.js';
 import { breakApi, button, repairApi, sees, shot, text } from './helpers.js';
@@ -27,6 +27,17 @@ async function open(context: BrowserContext, page: Page, g: Given, side: 'shop' 
   await signIn(context, g[side].id);
   await page.goto(`/orders/${g.order.id}`);
   await expect(button(page, 'Чоп')).toBeEnabled();
+}
+/** The firm says «Расондам» on its own screen. */
+async function delivered(browser: Browser, g: Given) {
+  const other = await browser.newContext();
+  const firm = await other.newPage();
+  await open(other, firm, g, 'firm');
+  await button(firm, 'Расондам').click();
+  await button(firm, 'Тасдиқ кардан').click();
+  await expect(button(firm, 'Расондам')).toHaveCount(0);
+  await expect(button(firm, 'Тасдиқ кардан')).toHaveCount(0);
+  await other.close();
 }
 const main = (page: Page) => page.getByRole('main');
 const stored = async (g: Given) => (await db.query<{ status: string; claim_comment: string | null; version: number }>(
@@ -129,24 +140,18 @@ test('[005-AC29] the firm confirmed since the form was opened: the return is sen
   const g = await given();
   await form(context, page, g);
   await filled(page, OIL, '1', 'Вайрон');
-  const other = await browser.newContext();
-  const firm = await other.newPage();
-  await open(other, firm, g, 'firm');
-  await button(firm, 'Расондам').click();
-  await button(firm, 'Тасдиқ кардан').click();
-  await expect(main(firm)).toContainText(text('P89'));
-  await other.close();
+  await delivered(browser, g);
   await button(page, SEND).click();
   await button(page, YES).click();
   await expect(page.locator('.tag', { hasText: 'Возврат дархост шуд' })).toBeVisible();
 });
 
-test('[005-AC30] the order became «Успешно» while the form was filled: P52', async ({ page, context }) => {
+test('[005-AC30] the order became «Успешно» while the form was filled: P52', async ({ page, context, browser }) => {
   const g = await given();
   await givenConfirmed(g.order.id, 'shop');
   await form(context, page, g, LATER);
   await filled(page, OIL, '1', 'Вайрон');
-  await db.query("update orders set status = 'done', done_at = now(), version = version + 1 where id = $1", [g.order.id]);
+  await delivered(browser, g);
   await button(page, SEND).click();
   await button(page, YES).click();
   await sees(page, 'P52');

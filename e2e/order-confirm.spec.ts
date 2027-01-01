@@ -73,6 +73,7 @@ test('[005-AC2] [005-AC6] [005-AC5] the shop confirms first, after P72, before t
   await expect(button(page, RECEIVED)).toHaveCount(0);
   await tag(page, 'Қабул шуд');
   await shot(page, '005-AC2');
+  await shot(page, '005-AC6');
   await open(context, page, g, 'firm');
   await expect(main(page)).toContainText(text('P90'));
   await button(page, DELIVERED).click();
@@ -87,6 +88,9 @@ test('[005-AC5] after the promised day both still confirm', async ({ page, conte
   await sure(page, DELIVERED);
   await expect(main(page)).toContainText(text('P89'));
   await shot(page, '005-AC5');
+  await open(context, page, g, 'shop');
+  await sure(page, RECEIVED);
+  await tag(page, 'Успешно');
 });
 
 test('[005-AC8] [005-AC9] [005-AC10] [005-AC11] what a confirmation leaves', async ({ page, context }) => {
@@ -100,21 +104,25 @@ test('[005-AC8] [005-AC9] [005-AC10] [005-AC11] what a confirmation leaves', asy
   await button(page, 'Ҳа, возврат кардан').click();
   await tag(page, 'Возврат');
 
-  const byShop = await given(-2);
+  // The day is still ahead: only the shop's confirmation can have taken these away.
+  const byShop = await given();
+  await open(context, page, byShop, 'firm');
+  for (const name of ['Рӯзи дигар', 'Возврат кардан']) await expect(button(page, name)).toBeVisible();
   await givenConfirmed(byShop.order.id, 'shop');
   await open(context, page, byShop, 'firm');
-  await expect(button(page, 'Рӯзи дигар')).toHaveCount(0);
-  await expect(button(page, 'Возврат кардан')).toHaveCount(0);
-  await shot(page, '005-AC10');
-  await open(context, page, byShop, 'shop');
-  await expect(button(page, 'Бекор кардани заявка')).toHaveCount(0);
-  await shot(page, '005-AC11');
-
-  const late = await given(-2);
-  await givenConfirmed(late.order.id, 'firm');
-  await open(context, page, late, 'shop');
-  await expect(button(page, 'Бекор кардани заявка')).toHaveCount(0);
+  for (const name of ['Рӯзи дигар', 'Возврат кардан']) await expect(button(page, name)).toHaveCount(0);
   await shot(page, '005-AC8');
+  await shot(page, '005-AC10');
+
+  for (const side of ['firm', 'shop'] as const) {
+    const late = await given(-2);
+    await open(context, page, late, 'shop');
+    await expect(button(page, 'Бекор кардани заявка')).toBeVisible();
+    await givenConfirmed(late.order.id, side);
+    await open(context, page, late, 'shop');
+    await expect(button(page, 'Бекор кардани заявка')).toHaveCount(0);
+  }
+  await shot(page, '005-AC11');
 });
 
 test('[005-AC7] the admin has the done order in the numbers of the month', async ({ page, context }) => {
