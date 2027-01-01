@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { BasketLine } from '@farmoish/contracts';
+import { dushanbeDay, type BasketLine } from '@farmoish/contracts';
 import { asc, eq } from 'drizzle-orm';
 import { accounts, notices, orderLines, orders } from '../db/schema.js';
 import { basketOf } from './basket-kit.js';
@@ -55,7 +55,8 @@ export async function dealsOf(t: TestApp) {
     .filter((n) => !['P61', 'P64'].includes(n.code));
   const accepted = async (items?: Parameters<typeof sent>[0]) => {
     const id = await sent(items);
-    await by('firm', 'accept', id, { day: '2027-01-02' });
+    // The day after today in Dushanbe.
+    await by('firm', 'accept', id, { day: dushanbeDay(new Date(t.clock.now().getTime() + 24 * 3600_000)) });
     return id;
   };
   return { ...o, firm, cookies, sent, accepted, stored, by, get, list, told };
