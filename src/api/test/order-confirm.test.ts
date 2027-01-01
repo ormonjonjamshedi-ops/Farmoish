@@ -66,11 +66,14 @@ describe('confirming the delivery and the receipt', () => {
   });
 
   it('[005-AC7] counted for the admin in the month it became done in Dushanbe', async () => {
+    // Sessions end after 30 days, so the two sides sign in late in January.
+    t.clock.set('2027-01-25T08:00:00Z');
+    d = await dealsOf(t);
     const id = await d.accepted();
     await d.by('firm', 'confirm', id);
     // 31 January, 19:30 UTC is 1 February in Dushanbe.
     t.clock.set('2027-01-31T19:30:00Z');
-    await d.by('shop', 'confirm', id);
+    expect(await d.by('shop', 'confirm', id)).toMatchObject(ok);
     const admin = await t.signIn({ role: 'admin' });
     const res = await t.request('GET', `/api/admin/accounts/${d.firm.account.id}/months`, { cookie: admin.cookie });
     expect(res.body).toEqual({ items: [{ month: '2027-02', orders: 1, shops: 1 }] });

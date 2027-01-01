@@ -1,4 +1,4 @@
-import type { ContactApp, MessageKey, OrderStatus, Payment, Unit } from '@farmoish/contracts';
+import type { ClaimReason, ClaimState, ContactApp, MessageKey, OrderStatus, Payment, Unit } from '@farmoish/contracts';
 import { sql } from 'drizzle-orm';
 import { bigint, boolean, check, date, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
@@ -119,11 +119,21 @@ export const orders = pgTable('orders', {
   deliveryDay: date('delivery_day', { mode: 'string' }),
   returnReason: text('return_reason'),
   doneAt: time('done_at'),
+  /** «Расондам» and «Гирифтам»; an answer to a return clears them (R-025). */
+  firmConfirmedAt: time('firm_confirmed_at'),
+  shopConfirmedAt: time('shop_confirmed_at'),
+  /** The shop's return (plan D4): one per order, its goods are in order_claim_lines. */
+  claimState: text('claim_state').$type<ClaimState>(),
+  claimAnswerBy: date('claim_answer_by', { mode: 'string' }),
+  claimComment: text('claim_comment'),
+  claimAnswerReason: text('claim_answer_reason'),
 }, (table) => [
   unique('orders_send').on(table.shopId, table.sendKey),
   index('orders_of_shop').on(table.shopId, table.sentAt),
   index('orders_of_firm').on(table.firmId, table.sentAt),
-  check('orders_status', sql`${table.status} in ('sent', 'accepted', 'cancelled', 'returned', 'done')`),
+  check('orders_status', sql`${table.status} in ('sent', 'accepted', 'claimed', 'cancelled', 'returned', 'done')`),
+  check('orders_claim_state', sql`${table.claimState} in ('waiting', 'accepted', 'rejected', 'late')`),
+  check('orders_claim', sql`(${table.claimState} is null) = (${table.claimAnswerBy} is null)`),
   check('orders_payment', sql`${table.payment} in ('cash', 'card', 'credit')`),
   check('orders_number', sql`${table.number} between 100000 and 999999`),
 ]);
@@ -145,6 +155,34 @@ export const orderLines = pgTable('order_lines', {
   index('order_lines_of').on(table.orderId, table.place),
   check('order_lines_unit', sql`${table.unit} in ('box', 'piece')`),
   check('order_lines_quantity', sql`${table.quantity} between 1 and 10000`),
+]);
+
+/** What the shop sends back of one line (ADR-0013). */
+export const orderClaimLines = pgTable('order_claim_lines', {
+  lineId: uuid('line_id').primaryKey().references(() => orderLines.id, { onDelete: 'cascade' }),
+  orderId: uuid('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  quantity: integer('quantity').notNull(),
+  reason: text('reason').$type<ClaimReason>().notNull(),
+}, (table) => [
+  index('order_claim_lines_of').on(table.orderId),
+  check('order_claim_lines_quantity', sql`${table.quantity} between 1 and 10000`),
+  check('order_claim_lines_reason', sql`${table.reason} in ('short', 'broken', 'wrong')`),
+]);
+
+/** Each confirmation, return and answer to it, so that a repeat is recognised (ADR-0014). */
+export const orderMoves = pgTable('order_moves', {
+  orderId: uuid('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  /** The version the move made, and the one its page had seen. */
+  version: integer('version').notNull(),
+  seen: integer('seen').notNull(),
+  side: text('side').$type<'firm' | 'shop'>().notNull(),
+  action: text('action').$type<'confirm' | 'claim' | 'accept' | 'reject'>().notNull(),
+  content: text('content').notNull(),
+  at: time('at').notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.orderId, table.version] }),
+  check('order_moves_side', sql`${table.side} in ('firm', 'shop')`),
+  check('order_moves_action', sql`${table.action} in ('confirm', 'claim', 'accept', 'reject')`),
 ]);
 
 export const notices = pgTable('notices', {

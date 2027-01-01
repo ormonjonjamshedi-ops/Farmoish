@@ -46,6 +46,12 @@ export class ShopOrdersController {
     return this.answers.cancel(session.accountId, id, body);
   }
 
+  @Post(':id/confirm')
+  @AllowBlocked()
+  confirm(@Session() session: CurrentSession, @Param('id') id: string, @Body() body: unknown) {
+    return this.answers.confirm('shop', session.accountId, id, body);
+  }
+
   @Post()
   send(@Session() session: CurrentSession, @Body() body: unknown) {
     return this.sending.send(session.accountId, body);

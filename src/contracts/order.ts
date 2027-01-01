@@ -62,15 +62,18 @@ export interface Seen { id: string; quantity: number; price: number; pieces: num
 export interface OrderRow {
   id: string; number: number; name: string; sentAt: string; total: number; status: OrderStatus; deliveryDay: string | null;
 }
-export interface OrderBase extends OrderRow { version: number; payment: Payment; lines: OrderLine[]; returnReason: string | null }
+export type ClaimState = 'waiting' | 'accepted' | 'rejected' | 'late';
+export interface OrderBase extends OrderRow { version: number; payment: Payment; lines: OrderLine[]; returnReason: string | null; confirmed: Confirmed }
+/** Whether each side's confirmation stands now: «Расондам» of the firm, «Гирифтам» of the shop. */
+export interface Confirmed { firm: boolean; shop: boolean }
 export interface Side { name: string; phone: string }
 export interface ShopOrder extends OrderBase {
   firm: Side; shop: Side & { address: string };
-  can: { change: boolean; cancel: boolean };
+  can: { change: boolean; cancel: boolean; confirm: boolean };
 }
 export interface FirmOrder extends OrderBase {
   firm: Side; shop: Side & { address: string; lat: number; lng: number; photoId: string | null };
-  can: { accept: boolean; day: boolean; return: boolean };
+  can: { accept: boolean; day: boolean; return: boolean; confirm: boolean };
   days: { first: string; last: string } | null;
 }
 export interface DraftLine {

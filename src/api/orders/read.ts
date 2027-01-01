@@ -47,7 +47,8 @@ export class Orders {
     const { order, firm, shop } = found;
     const lines: OrderLine[] = (await this.db.select().from(orderLines).where(eq(orderLines.orderId, order.id)).orderBy(asc(orderLines.place)))
       .map(({ id, photoId, name, code, unit, piecesPerBox, quantity, price }) => ({ id, photoId, name, code, unit, piecesPerBox, quantity, price, sum: price * quantity }));
-    const base = { ...this.row(side, found), version: order.version, payment: order.payment, returnReason: order.returnReason, lines };
+    const base = { ...this.row(side, found), version: order.version, payment: order.payment, returnReason: order.returnReason, lines,
+      confirmed: { firm: order.firmConfirmedAt !== null, shop: order.shopConfirmedAt !== null } };
     const today = dushanbeDay(this.clock.now());
     // Only these fields of the other account leave: never its card, number or block (004 Must NOT).
     const theFirm = { name: firm.name, phone: firm.phone };

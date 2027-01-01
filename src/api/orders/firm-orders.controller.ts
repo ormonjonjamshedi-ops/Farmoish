@@ -30,6 +30,11 @@ export class FirmOrdersController {
     return this.answers.day(session.accountId, id, body);
   }
 
+  @Post(':id/confirm')
+  confirm(@Session() session: CurrentSession, @Param('id') id: string, @Body() body: unknown) {
+    return this.answers.confirm('firm', session.accountId, id, body);
+  }
+
   @Post(':id/return')
   giveBack(@Session() session: CurrentSession, @Param('id') id: string, @Body() body: unknown) {
     return this.answers.giveBack(session.accountId, id, body);
