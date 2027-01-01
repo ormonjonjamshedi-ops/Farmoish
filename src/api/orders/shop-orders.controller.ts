@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Inject, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Put } from '@nestjs/common';
 import { AllowBlocked, Session, Shop, type CurrentSession } from '../access/decorators.js';
+import { Changing } from './change.js';
 import { Orders } from './read.js';
 import { Sending } from './send.js';
 
@@ -7,7 +8,11 @@ import { Sending } from './send.js';
 @Controller('shop/orders')
 @Shop()
 export class ShopOrdersController {
-  constructor(@Inject(Sending) private readonly sending: Sending, @Inject(Orders) private readonly orders: Orders) {}
+  constructor(
+    @Inject(Sending) private readonly sending: Sending,
+    @Inject(Orders) private readonly orders: Orders,
+    @Inject(Changing) private readonly changing: Changing,
+  ) {}
 
   @Get()
   @AllowBlocked()
@@ -19,6 +24,18 @@ export class ShopOrdersController {
   @AllowBlocked()
   one(@Session() session: CurrentSession, @Param('id') id: string) {
     return this.orders.one('shop', session.accountId, id);
+  }
+
+  @Get(':id/draft')
+  @AllowBlocked()
+  draft(@Session() session: CurrentSession, @Param('id') id: string) {
+    return this.changing.draft(session.accountId, id);
+  }
+
+  @Put(':id')
+  @AllowBlocked()
+  change(@Session() session: CurrentSession, @Param('id') id: string, @Body() body: unknown) {
+    return this.changing.change(session.accountId, id, body);
   }
 
   @Post()

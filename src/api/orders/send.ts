@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { dushanbeDay, isPayment, unitPrice } from '@farmoish/contracts';
+import { dushanbeDay, isPayment } from '@farmoish/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { UUID } from '../admin/queries.js';
@@ -8,9 +8,10 @@ import { accounts, basketLines, orderLines, orders, products } from '../db/schem
 import { ApiError } from '../errors.js';
 import { field } from '../input.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
-import { approvedFirm, toShopProduct } from '../shop/visible.js';
+import { approvedFirm } from '../shop/visible.js';
 import { DB } from '../tokens.js';
 import { paymentsOf } from './payments.js';
+import { priced } from './priced.js';
 import { sameAsSeen, seenFrom } from './seen.js';
 
 /** «Фиристодан»: a copy of the basket becomes an order, all of it or nothing (ADR-0010). */
@@ -46,11 +47,8 @@ export class Sending {
 
       const today = dushanbeDay(this.clock.now());
       const counted = lines.flatMap((line) => {
-        const row = held.find((p) => p.id === line.productId && !p.hidden);
-        const product = row && toShopProduct(row, today);
-        const price = product ? unitPrice(product, line.unit) : null;
-        if (!product || price === null) return [];
-        return [{ line, product, price, pieces: line.unit === 'box' ? product.piecesPerBox : null }];
+        const now = priced(held.find((p) => p.id === line.productId), line.unit, today);
+        return now ? [{ line, ...now }] : [];
       });
       const now = counted.map(({ line, price, pieces }) => ({ id: line.id, quantity: line.quantity, price, pieces }));
       // With nothing that counts there is nothing to send, whatever the screen showed (AC9).

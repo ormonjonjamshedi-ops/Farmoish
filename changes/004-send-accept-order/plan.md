@@ -195,3 +195,4 @@ API tests are in `src/api/test/`, browser tests in `e2e/`.
 
 ## Log
 - 2027-01-01 — created.
+- 2027-01-01 — T7: `PUT /api/shop/orders/:id` also takes `gone: string[]`, the lines the screen showed as «Дигар нест»; without it a product that came back between opening and saving cannot be told from one the shop removed (D3).
