@@ -15,9 +15,10 @@ const sides = ['shop', 'firm'] as const;
 const LAST = '2027-01-04T18:59:59Z';
 const AFTER = '2027-01-04T19:00:00Z';
 
-/** An accepted order of 5 × 10 сомонӣ, of which the shop returns `back`. */
-async function claimed(back = 2) {
+/** An accepted order of 5 × 10 сомонӣ, of which the shop returns `back`, perhaps after «Расондам» of the firm. */
+async function claimed(back = 2, confirmed = false) {
   const id = await d.accepted([{ price: 1000, quantity: 5 }]);
+  if (confirmed) await d.by('firm', 'confirm', id);
   const [line] = (await d.get('shop', id)).lines as { id: string }[];
   await d.by('shop', 'claim', id, { lines: [{ id: line!.id, quantity: back, reason: 'broken' }] });
   return { id, line: line!.id, version: (await d.stored(id)).version };
@@ -33,7 +34,7 @@ describe('a return nobody answered', () => {
   });
 
   it('[005-AC25] from the fourth day it counts as accepted, a part or everything, and a late answer is refused', async () => {
-    const part = await claimed(2);
+    const part = await claimed(2, true);
     const all = await claimed(5);
     t.clock.set(AFTER);
     for (const path of ['claim/reject', 'claim/accept']) expect(await d.by('firm', path, part.id, { version: part.version })).toMatchObject(p52);
@@ -45,12 +46,14 @@ describe('a return nobody answered', () => {
   });
 
   it('[005-AC26] after a late acceptance both confirm anew', async () => {
-    const o = await claimed();
+    const o = await claimed(2, true);
     t.clock.set(AFTER);
     // A page opened now shows the order as settled; an older one gets П-52 like after any change.
-    await d.get('firm', o.id);
-    expect(await d.by('firm', 'confirm', o.id)).toMatchObject(ok);
+    await d.get('shop', o.id);
     expect(await d.by('shop', 'confirm', o.id)).toMatchObject(ok);
+    // «Расондам» from before the return was for other goods.
+    expect((await d.stored(o.id)).status).toBe('accepted');
+    expect(await d.by('firm', 'confirm', o.id)).toMatchObject(ok);
     expect(await d.stored(o.id)).toMatchObject({ status: 'done', claimState: 'late', total: 3000 });
   });
 
@@ -62,12 +65,17 @@ describe('a return nobody answered', () => {
     expect((await d.stored(o.id)).version).toBe(o.version + 1);
   });
 
-  it('[005-AC33] nobody is told of it', async () => {
+  it('[005-AC33] nobody is told of it, but of the first confirmation afterwards', async () => {
     const o = await claimed();
     t.clock.set(AFTER);
     await d.get('shop', o.id);
-    expect((await d.told('shop')).map((n) => n.code)).toEqual([]);
-    expect((await d.told('firm')).map((n) => n.code)).toEqual(['P82']);
+    const codes = async (side: 'shop' | 'firm') => (await d.told(side)).map((n) => n.code);
+    expect(await codes('shop')).toEqual([]);
+    expect(await codes('firm')).toEqual(['P82']);
+    await d.by('firm', 'confirm', o.id);
+    expect(await codes('shop')).toEqual(['P80']);
+    await d.by('shop', 'confirm', o.id);
+    expect(await codes('firm')).toEqual(['P82']);
   });
 
   it("[005-AC25] another's order is not settled by asking for it", async () => {

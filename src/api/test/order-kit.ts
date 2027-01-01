@@ -61,5 +61,17 @@ export async function dealsOf(t: TestApp) {
     await by('firm', 'accept', id, { day: dushanbeDay(new Date(t.clock.now().getTime() + 24 * 3600_000)) });
     return id;
   };
-  return { ...o, firm, cookies, sent, accepted, stored, by, get, list, told };
+  /** One order in each status in which there is nothing to confirm or to return. */
+  const idle = async () => {
+    const fresh = await sent();
+    const done = await accepted();
+    await by('firm', 'confirm', done);
+    await by('shop', 'confirm', done);
+    const returned = await accepted();
+    await by('firm', 'return', returned);
+    const cancelled = await sent();
+    await by('shop', 'cancel', cancelled);
+    return { fresh, done, returned, cancelled };
+  };
+  return { ...o, firm, cookies, sent, accepted, idle, stored, by, get, list, told };
 }

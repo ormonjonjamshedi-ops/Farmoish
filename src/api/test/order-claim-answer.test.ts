@@ -129,12 +129,16 @@ describe('the firm answers a return', () => {
   });
 
   it('[005-AC33] after an answer the first confirmation is told again', async () => {
-    const o = await claimed();
-    await reject(o.id);
-    await d.by('shop', 'confirm', o.id);
-    await d.by('firm', 'confirm', o.id);
-    expect((await codes('firm')).sort()).toEqual(['P81', 'P82']);
-    expect(await codes('shop')).toEqual(['P84']);
+    for (const [answer, told] of [[accept, 'P83'], [reject, 'P84']] as const) {
+      const o = await claimed();
+      const of = async (side: 'firm' | 'shop') => (await d.told(side)).filter((n) => n.orderId === o.id).map((n) => n.code).sort();
+      await answer(o.id);
+      await d.by('shop', 'confirm', o.id);
+      expect(await of('firm')).toEqual(['P81', 'P82']);
+      await d.by('firm', 'confirm', o.id);
+      expect(await of('firm')).toEqual(['P81', 'P82']);
+      expect(await of('shop')).toEqual([told]);
+    }
   });
 
   it('[005-AC35] the shop is told the answer, with the reason of a rejection', async () => {
@@ -150,11 +154,13 @@ describe('the firm answers a return', () => {
   });
 
   it('[005-AC40] no answer to an order without a waiting return', async () => {
-    const fresh = await d.sent();
-    const taken = await d.accepted();
-    const done = await d.accepted();
-    await d.by('shop', 'confirm', done);
-    await d.by('firm', 'confirm', done);
-    for (const id of [fresh, taken, done]) for (const answer of [accept, reject]) expect(await answer(id)).toMatchObject(p52);
+    const whole = await claimed({ big: 5, small: 2 });
+    await accept(whole.id);
+    for (const [status, id] of Object.entries({ ...(await d.idle()), taken: await d.accepted(), whole: whole.id })) {
+      expect((await d.get('firm', id)).can.answer, status).toBe(false);
+      const before = await d.stored(id);
+      for (const answer of [accept, reject]) expect(await answer(id), status).toMatchObject(p52);
+      expect(await d.stored(id)).toEqual(before);
+    }
   });
 });

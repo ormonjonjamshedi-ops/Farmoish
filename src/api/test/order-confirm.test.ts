@@ -163,15 +163,8 @@ describe('confirming the delivery and the receipt', () => {
   });
 
   it('[005-AC40] nothing to confirm on an order that is new, done, returned or cancelled, and done is final', async () => {
-    const fresh = await d.sent();
-    const done = await d.accepted();
-    await d.by('firm', 'confirm', done);
-    await d.by('shop', 'confirm', done);
-    const returned = await d.accepted();
-    await d.by('firm', 'return', returned);
-    const cancelled = await d.sent();
-    await d.by('shop', 'cancel', cancelled);
-    for (const id of [fresh, done, returned, cancelled]) {
+    const idle = await d.idle();
+    for (const id of Object.values(idle)) {
       const before = await d.stored(id);
       for (const side of ['firm', 'shop'] as const) {
         expect(await d.by(side, 'confirm', id)).toMatchObject(p52);
@@ -181,9 +174,9 @@ describe('confirming the delivery and the receipt', () => {
     }
     t.clock.set('2027-01-09T08:00:00Z');
     for (const [side, path, body] of [['firm', 'accept', { day: '2027-01-10' }], ['firm', 'day', { day: '2027-01-10' }], ['firm', 'return', {}], ['shop', 'cancel', {}]] as const) {
-      expect(await d.by(side, path, done, body), path).toMatchObject(p52);
+      expect(await d.by(side, path, idle.done, body), path).toMatchObject(p52);
     }
-    expect(await d.get('firm', done)).toMatchObject({ status: 'done', can: { accept: false, day: false, return: false, confirm: false } });
-    expect(await d.get('shop', done)).toMatchObject({ can: { change: false, cancel: false, confirm: false } });
+    expect(await d.get('firm', idle.done)).toMatchObject({ status: 'done', can: { accept: false, day: false, return: false, confirm: false } });
+    expect(await d.get('shop', idle.done)).toMatchObject({ can: { change: false, cancel: false, confirm: false } });
   });
 });

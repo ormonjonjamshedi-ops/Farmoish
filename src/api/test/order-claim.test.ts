@@ -57,7 +57,7 @@ describe('the shop returns goods', () => {
 
   it('[005-AC17] no reason, or one that is not there', async () => {
     const o = await accepted();
-    for (const reason of [null, '', 'x']) expect(await d.by('shop', 'claim', o.id, { lines: [line(o.big, 1, reason)] })).toMatchObject(refused('P77'));
+    for (const reason of [null, '', 'x', { toString: null }]) expect(await d.by('shop', 'claim', o.id, { lines: [line(o.big, 1, reason)] })).toMatchObject(refused('P77'));
   });
 
   it('[005-AC18] a comment of 500 signs passes, 501 do not', async () => {
@@ -117,6 +117,15 @@ describe('the shop returns goods', () => {
     expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
   });
 
+  it('[005-AC30] the order became done while the shop filled the form', async () => {
+    const o = await accepted();
+    await d.by('shop', 'confirm', o.id);
+    const { version } = await d.stored(o.id);
+    await d.by('firm', 'confirm', o.id);
+    expect(await d.by('shop', 'claim', o.id, { version, lines: [line(o.big)] })).toMatchObject(p52);
+    expect(await d.stored(o.id)).toMatchObject({ status: 'done', claimState: null });
+  });
+
   it('[005-AC31] the same return again counts once; other goods are no repeat', async () => {
     const o = await accepted();
     const { version } = await d.stored(o.id);
@@ -135,11 +144,13 @@ describe('the shop returns goods', () => {
   });
 
   it('[005-AC40] no return of an order that is new, done, returned or cancelled', async () => {
-    const o = await accepted();
-    await d.by('shop', 'confirm', o.id);
-    await d.by('firm', 'confirm', o.id);
-    const fresh = await d.sent();
-    for (const id of [o.id, fresh]) expect(await d.by('shop', 'claim', id, { lines: [line(o.big)] })).toMatchObject(p52);
+    for (const [status, id] of Object.entries(await d.idle())) {
+      const { lines, can } = await d.get('shop', id);
+      expect(can.claim, status).toBe(false);
+      const before = await d.stored(id);
+      expect(await d.by('shop', 'claim', id, { lines: [line(lines[0].id, 1)] }), status).toMatchObject(p52);
+      expect(await d.stored(id)).toEqual(before);
+    }
   });
 
   it('[005-AC30] a line of another order, or one named twice, is a change meanwhile', async () => {
