@@ -90,7 +90,7 @@ test('[004-AC18] «Чоп» prints the order without menu and buttons', async ({
   await expect(page.locator('button:visible')).toHaveCount(0);
   for (const text of ['Орди Суғд', 'Мағозаи «Наврӯз»', 'Душанбе, Рӯдакӣ 12', '277,50 сомонӣ']) await expect(page.getByRole('main')).toContainText(text);
   for (const phone of [g.shop.phone, g.firm.phone]) await expect(page.locator(`a[href="tel:+992${phone}"]`)).toBeVisible();
-  await page.screenshot({ path: 'changes/004-send-accept-order/evidence/004-AC18.png', fullPage: true });
+  await shot(page, '004-AC18');
 });
 
 test('[004-AC19] own orders from the menu, newest first, for the shop and the firm', async ({ page, context }) => {
