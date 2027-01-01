@@ -5,6 +5,9 @@ import { ApiError } from './errors.js';
 export const field = (body: unknown, name: string): unknown =>
   typeof body === 'object' && body !== null ? (body as Record<string, unknown>)[name] : undefined;
 
+/** A string or a number as text. Anything else was meant as neither, and some of it cannot even be turned into text. */
+export const textOf = (value: unknown): string => (typeof value === 'string' || typeof value === 'number' ? String(value) : '');
+
 export function phoneFrom(body: unknown): string {
   const phone = normalizePhone(field(body, 'phone'));
   if (!phone) throw new ApiError(400, 'P02', { field: 'phone' });

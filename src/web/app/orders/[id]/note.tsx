@@ -9,7 +9,9 @@ import { PlaceMap } from '../../../ui/map';
 import { OrderStatusTag } from '../../../ui/order-status';
 import { Photo } from '../../../ui/photo';
 import { money } from '../../../ui/product-card';
+import { ClaimSection } from './claim';
 import { PrintButton } from './print';
+import { Notes } from './notes';
 
 const Phone = ({ phone }: { phone: string }) => <a className="link" href={`tel:${phone}`}>{showPhone(phone)}</a>;
 
@@ -43,6 +45,7 @@ export function DeliveryNote({ order, side, lang, children }: { order: ShopOrder
       <div className="stack">
         <section className="card">
           <div className="row between wrap"><OrderStatusTag status={order.status} t={t} /><PrintButton label={t.print} /></div>
+          <Notes order={order} side={side} lang={lang} />
           <dl className="stack tight">
             <Fact name={t.sentAt}>{showDate(order.sentAt, lang)}</Fact>
             <Fact name={t.payWith}>{t[PAY_LABEL[order.payment]]}</Fact>
@@ -50,7 +53,7 @@ export function DeliveryNote({ order, side, lang, children }: { order: ShopOrder
             {order.returnReason && <Fact name={t.reason}>{order.returnReason}</Fact>}
           </dl>
         </section>
-        <section className="card">
+        <section className="card" aria-label={t.goods}>
           <ul className="stack">
             {order.lines.map((line) => (
               <li className="order-line" key={line.id}>
@@ -66,6 +69,7 @@ export function DeliveryNote({ order, side, lang, children }: { order: ShopOrder
           </ul>
           <p className="total">{t.total}: <b>{money(t, order.total)}</b></p>
         </section>
+        {order.claim && <ClaimSection claim={order.claim} lang={lang} />}
         {children}
       </div>
       <div className="stack">{side === 'firm' ? [shop, firm] : [firm, shop]}</div>

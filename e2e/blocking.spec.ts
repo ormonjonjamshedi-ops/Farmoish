@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { dushanbeDay } from '../src/contracts/product.js';
-import { db, givenAccount, givenLine, givenNotice, givenOrder, givenProduct, givenSignedIn, lastCode, ordersOf, signIn } from './fixtures.js';
+import { db, givenAccount, givenClaim, givenLine, givenNotice, givenOrder, givenProduct, givenSignedIn, lastCode, ordersOf, signIn } from './fixtures.js';
 import { button, direct, enterCode, fakeTiles, login, sees, setPassword, shot, text } from './helpers.js';
 
 const day = (after: number) => dushanbeDay(new Date(Date.now() + after * 86_400_000));
@@ -245,4 +245,63 @@ test("[004-AC58] the firm's finished orders by month, this month first, also wit
   await page.goto(`/admin/requests/${g.shop.id}`);
   await expect(button(page, 'Маҳкам кардан')).toBeVisible();
   await expect(rows).toHaveCount(0);
+});
+
+test('[005-AC36] a blocked shop returns goods, a blocked firm answers, and both confirm', async ({ page, context }) => {
+  const g = await pair(shut, shut);
+  const order = await givenOrder(g.shop.id, g.firm.id, [g.product], { status: 'accepted', acceptedOn: day(0), deliveryDay: day(1) });
+  const sure = async (name: string, yes: string) => { await button(page, name).click(); await button(page, yes).click(); };
+  await as(context, page, g.firm.id, `/orders/${order.id}`);
+  await sure('Расондам', 'Тасдиқ кардан');
+  await sees(page, 'P89');
+  await as(context, page, g.shop.id, `/orders/${order.id}`);
+  await page.getByRole('link', { name: 'Гирифтам, вале камбудӣ ҳаст' }).click();
+  await page.getByRole('checkbox').check();
+  await page.getByLabel('Миқдори возврат').fill('1');
+  await page.locator('.choice', { hasText: 'Вайрон' }).click();
+  await expect(page.getByText(P58)).toBeVisible();
+  await shot(page, '005-AC36', '-form');
+  await sure('Фиристодан', 'Ҳа, фиристодан');
+  await expect(tag(page, 'Возврат дархост шуд')).toBeVisible();
+  await as(context, page, g.firm.id, `/orders/${order.id}`);
+  await sure('Возвратро қабул кардан', 'Ҳа, қабул кардан');
+  await sees(page, 'P88');
+  await sure('Расондам', 'Тасдиқ кардан');
+  await sees(page, 'P89');
+  await as(context, page, g.shop.id, `/orders/${order.id}`);
+  await sure('Гирифтам, ҳамааш дуруст', 'Тасдиқ кардан');
+  await expect(tag(page, 'Успешно')).toBeVisible();
+  await expect(page.getByText(P58)).toBeVisible();
+  await shot(page, '005-AC36');
+});
+
+test('[005-AC36] the three days run on for a blocked firm', async ({ page, context }) => {
+  const g = await pair({}, shut);
+  const order = await givenOrder(g.shop.id, g.firm.id, [g.product], { status: 'claimed', acceptedOn: day(-5), deliveryDay: day(-4) });
+  await givenClaim(order.id, { answerBy: day(-1), lines: [{ place: 0, quantity: 1 }] });
+  await as(context, page, g.firm.id, `/orders/${order.id}`);
+  await sees(page, 'P87');
+  await expect(tag(page, 'Қабул шуд')).toBeVisible();
+  await expect(button(page, 'Возвратро рад кардан')).toHaveCount(0);
+});
+
+test('[005-AC37] blocking the shop and the firm leaves a waiting return', async ({ page, context }) => {
+  const g = await pair();
+  const order = await givenOrder(g.shop.id, g.firm.id, [g.product], { status: 'claimed', acceptedOn: day(0), deliveryDay: day(1) });
+  await givenClaim(order.id, { answerBy: day(3), lines: [{ place: 0, quantity: 1 }] });
+  await givenSignedIn(context, { role: 'admin' });
+  for (const { id } of [g.shop, g.firm]) {
+    await page.goto(`/admin/requests/${id}`);
+    await button(page, 'Маҳкам кардан').click();
+    await page.getByLabel('Сабаби маҳкам кардан').fill(REASON);
+    await button(page, 'Ҳа, маҳкам кардан').click();
+    await expect(tag(page, 'Маҳкам')).toBeVisible();
+    expect(await orderStatus(order.id)).toBe('claimed');
+  }
+  await as(context, page, g.shop.id, `/orders/${order.id}`);
+  await expect(tag(page, 'Возврат дархост шуд')).toBeVisible();
+  await as(context, page, g.firm.id, `/orders/${order.id}`);
+  await expect(tag(page, 'Возврат дархост шуд')).toBeVisible();
+  await expect(button(page, 'Возвратро қабул кардан')).toBeVisible();
+  await shot(page, '005-AC37');
 });

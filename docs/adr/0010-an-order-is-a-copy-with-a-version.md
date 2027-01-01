@@ -22,3 +22,8 @@ transaction that locks the order; another version or a status that does not allo
 ## Consequences
 005 and 006 count returns and debts from the copy. "Deleted for good" (002-AC27) now means gone from the catalogue: the photo of an
 ordered product stays for the two sides of that order. After a lost answer a repeated action gets П-52 and the page shows that it worked.
+
+## Correction, 2027-01-02 (found in the review of 005)
+For confirmations, the shop's return and the answer to it two sentences above no longer hold (ADR-0014): a confirmation of the other
+side since the page was opened does not make the version an old one, and the same move sent again is recognised and gets no П-52.
+Accepting, naming a day, changing, cancelling and the firm's return of the whole order work as written here.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { messages, formatMessage, type MessageKey } from './messages.js';
 
-const keys = Array.from({ length: 70 }, (_, i) => `P${String(i + 1).padStart(2, '0')}`) as MessageKey[];
+const keys = Array.from({ length: 91 }, (_, i) => `P${String(i + 1).padStart(2, '0')}`) as MessageKey[];
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe('messages', () => {

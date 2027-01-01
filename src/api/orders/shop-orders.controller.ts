@@ -2,6 +2,7 @@ import { Body, Controller, Get, Inject, Param, Post, Put } from '@nestjs/common'
 import { AllowBlocked, Session, Shop, type CurrentSession } from '../access/decorators.js';
 import { Answers } from './answers.js';
 import { Changing } from './change.js';
+import { Claims } from './claims.js';
 import { Orders } from './read.js';
 import { Sending } from './send.js';
 
@@ -14,6 +15,7 @@ export class ShopOrdersController {
     @Inject(Orders) private readonly orders: Orders,
     @Inject(Changing) private readonly changing: Changing,
     @Inject(Answers) private readonly answers: Answers,
+    @Inject(Claims) private readonly claims: Claims,
   ) {}
 
   @Get()
@@ -44,6 +46,18 @@ export class ShopOrdersController {
   @AllowBlocked()
   cancel(@Session() session: CurrentSession, @Param('id') id: string, @Body() body: unknown) {
     return this.answers.cancel(session.accountId, id, body);
+  }
+
+  @Post(':id/confirm')
+  @AllowBlocked()
+  confirm(@Session() session: CurrentSession, @Param('id') id: string, @Body() body: unknown) {
+    return this.answers.confirm('shop', session.accountId, id, body);
+  }
+
+  @Post(':id/claim')
+  @AllowBlocked()
+  claim(@Session() session: CurrentSession, @Param('id') id: string, @Body() body: unknown) {
+    return this.claims.claim(session.accountId, id, body);
   }
 
   @Post()

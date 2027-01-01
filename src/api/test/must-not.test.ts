@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { accounts, files, loginAttempts, notices, orders, phoneCodes, sessions, tickets } from '../db/schema.js';
+import { accounts, files, loginAttempts, notices, orderClaimLines, orderMoves, orders, phoneCodes, sessions, tickets } from '../db/schema.js';
 import { saveAdmin } from '../auth/admin-account.js';
 import { cookieOf, listRoutes, startApp, type TestApp } from './harness.js';
 import { basketOf } from './basket-kit.js';
 import { givenFile } from './fixtures.js';
-import { ordersOf } from './order-kit.js';
+import { dealsOf, ordersOf } from './order-kit.js';
 import { addProduct, editProduct } from './product-kit.js';
 
 let t: TestApp;
@@ -297,5 +297,100 @@ describe('Must NOT, orders', () => {
     const cheap = await o.call('POST', '/orders', { key: randomUUID(), firmId, payment: 'cash', seen: [{ id: line.id, quantity: 1, price: 1, pieces: null }] });
     expect(cheap).toMatchObject({ status: 409, body: { code: 'P48' } });
     expect((await t.db.select().from(orders)).map((row) => row.total)).toEqual([1000, 1000]);
+  });
+});
+
+/** One order in every status there is. The shop and the firm are signed in. */
+async function everyStatus() {
+  t.clock.set('2027-01-01T08:00:00Z');
+  const d = await dealsOf(t);
+  await t.db.update(accounts).set({ cardNumber: CARD, contactApp: 'whatsapp', contactPhone: CONTACT }).where(eq(accounts.id, d.firm.account.id));
+  const sent = await d.sent();
+  const accepted = await d.accepted([{ quantity: 2 }]);
+  const claimed = await d.accepted([{ quantity: 2 }]);
+  const [line] = (await d.get('shop', claimed)).lines;
+  await d.by('shop', 'claim', claimed, { lines: [{ id: line.id, quantity: 1, reason: 'short' }], comment: 'Шарҳи махфӣ' });
+  const done = await d.accepted();
+  await d.by('firm', 'confirm', done);
+  await d.by('shop', 'confirm', done);
+  const returned = await d.accepted();
+  await d.by('firm', 'return', returned);
+  const cancelled = await d.sent();
+  await d.by('shop', 'cancel', cancelled);
+  return { d, ids: { sent, accepted, claimed, done, returned, cancelled } };
+}
+type Requests = [string, string, object][];
+/** The requests of delivery and return, each with a body that would work for the right person. */
+const movesFor = (id: string, version: number): Record<'shop' | 'firm', Requests> => ({
+  shop: [['POST', `/shop/orders/${id}/confirm`, { version }], ['POST', `/shop/orders/${id}/claim`, { version, lines: [] }]],
+  firm: [['POST', `/firm/orders/${id}/confirm`, { version }], ['POST', `/firm/orders/${id}/claim/accept`, { version }], ['POST', `/firm/orders/${id}/claim/reject`, { version }]],
+});
+
+describe('Must NOT, delivery and return', () => {
+  it("[005-AC38] a visitor, an unapproved person, another's shop or firm and the admin confirm, return and answer nothing", async () => {
+    const { d, ids } = await everyStatus();
+    for (const id of [ids.accepted, ids.claimed]) {
+      const all = movesFor(id, (await d.stored(id)).version);
+      await refuses(undefined, [...all.shop, ...all.firm]);
+      for (const role of ['shop', 'firm'] as const) {
+        for (const status of ['approved', 'pending', 'rejected'] as const) {
+          const { account, cookie } = await t.signIn({ role });
+          await t.db.update(accounts).set({ status }).where(eq(accounts.id, account.id));
+          await refuses(cookie, all[role]);
+        }
+      }
+      const admin = await t.signIn({ role: 'admin' });
+      await refuses(admin.cookie, [...all.shop, ...all.firm]);
+    }
+  });
+
+  it('[005-AC38] a stranger gets P26 whatever was sent, also what cannot be read as text', async () => {
+    const { ids } = await everyStatus();
+    const { cookie } = await t.signIn({ role: 'shop' });
+    const odd = { toString: null };
+    const lines = [null, 'x', { id: odd }, { id: 'x', quantity: odd }, { id: 'x', quantity: 1, reason: odd }];
+    await refuses(cookie, lines.map((line) => ['POST', `/shop/orders/${ids.accepted}/claim`, { version: 1, lines: [line], comment: odd }]));
+  });
+
+  it("[005-AC39] the other role's move is refused on an own order in every status", async () => {
+    const { d, ids } = await everyStatus();
+    for (const [status, id] of Object.entries(ids)) {
+      const all = movesFor(id, (await d.stored(id)).version);
+      await refuses(d.cookies.shop, all.firm);
+      await refuses(d.cookies.firm, all.shop);
+      expect((await d.stored(id)).status).toBe(status);
+    }
+  });
+
+  it('[005-AC32] a failure changes nothing', async () => {
+    const { d, ids } = await everyStatus();
+    const [line] = (await d.get('shop', ids.accepted)).lines;
+    const moves = [
+      () => d.by('shop', 'confirm', ids.accepted),
+      () => d.by('shop', 'claim', ids.accepted, { lines: [{ id: line.id, quantity: 1, reason: 'short' }] }),
+      () => d.by('firm', 'claim/accept', ids.claimed),
+      () => d.by('firm', 'claim/reject', ids.claimed),
+    ];
+    const rows = async () => JSON.stringify(await Promise.all([orders, orderClaimLines, orderMoves, notices].map((table) => t.db.select().from(table))));
+    const before = await rows();
+    // The last thing each move writes is its notification, so this undoes everything it wrote before it.
+    await t.db.execute(sql`alter table notices add constraint fail_for_test check (false) not valid`);
+    try {
+      for (const move of moves) expect(await move()).toMatchObject({ status: 500, body: { code: 'P28' } });
+    } finally {
+      await t.db.execute(sql`alter table notices drop constraint fail_for_test`);
+    }
+    expect(await rows()).toBe(before);
+  });
+
+  it('[005-AC38] no card or contact number leaves with an order, and the admin has only the numbers of the month', async () => {
+    const { d, ids } = await everyStatus();
+    for (const id of Object.values(ids)) {
+      expect(JSON.stringify(await d.get('shop', id))).not.toMatch(new RegExp(`${CARD}|${CONTACT.slice(1)}`));
+    }
+    expect(JSON.stringify([await d.list('shop'), (await t.request('GET', '/api/notices', { cookie: d.cookies.shop })).body])).not.toContain(CARD);
+    const admin = await t.signIn({ role: 'admin' });
+    const months = await t.request('GET', `/api/admin/accounts/${d.firm.account.id}/months`, { cookie: admin.cookie });
+    expect(months.body).toEqual({ items: [{ month: '2027-01', orders: 1, shops: 1 }] });
   });
 });

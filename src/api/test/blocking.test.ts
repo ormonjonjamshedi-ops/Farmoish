@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { accounts, basketLines, orders } from '../db/schema.js';
 import { startApp, type TestApp } from './harness.js';
-import { ordersOf } from './order-kit.js';
+import { dealsOf, ordersOf } from './order-kit.js';
 
 let t: TestApp;
 let o: Awaited<ReturnType<typeof ordersOf>>;
@@ -145,5 +145,42 @@ describe('blocking', () => {
     const details = await t.request('GET', `/api/admin/accounts/${firm.account.id}`, { cookie: admin });
     expect(details.body).toMatchObject({ status: 'blocked', blockReason: 'Қарз дорад' });
     expect(JSON.stringify(details.body)).not.toMatch(/card|contactPhone/);
+  });
+
+  /** An accepted order of a signed-in shop and firm, with 2 of a product, and its line. */
+  async function deal() {
+    const d = await dealsOf(t);
+    const id = await d.accepted([{ quantity: 2 }]);
+    const [first] = (await d.get('shop', id)).lines as { id: string }[];
+    return { d, id, goods: [{ id: first!.id, quantity: 1, reason: 'short' }] };
+  }
+
+  it('[005-AC36] a blocked shop and firm confirm, return and answer, and the three days run on', async () => {
+    const one = await deal();
+    await block(one.d.shop.account.id);
+    await block(one.d.firm.account.id);
+    expect((await one.d.by('firm', 'confirm', one.id)).status).toBe(201);
+    expect((await one.d.by('shop', 'claim', one.id, { lines: one.goods })).status).toBe(201);
+    expect((await one.d.by('firm', 'claim/reject', one.id)).status).toBe(201);
+    expect((await one.d.by('shop', 'confirm', one.id)).status).toBe(201);
+    expect((await one.d.by('firm', 'confirm', one.id)).status).toBe(201);
+    const two = await deal();
+    await block(two.d.firm.account.id);
+    await two.d.by('shop', 'claim', two.id, { lines: two.goods });
+    expect((await two.d.by('firm', 'claim/accept', two.id)).status).toBe(201);
+    const three = await deal();
+    await block(three.d.shop.account.id);
+    await three.d.by('shop', 'claim', three.id, { lines: three.goods });
+    t.clock.set('2027-01-04T19:00:00Z');
+    expect(await three.d.get('shop', three.id)).toMatchObject({ status: 'accepted', claim: { state: 'late' } });
+  });
+
+  it('[005-AC37] blocking either side leaves a waiting return as it is', async () => {
+    const one = await deal();
+    await one.d.by('shop', 'claim', one.id, { lines: one.goods });
+    const before = await order(one.id);
+    await block(one.d.shop.account.id);
+    await block(one.d.firm.account.id);
+    expect(await order(one.id)).toEqual(before);
   });
 });

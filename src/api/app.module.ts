@@ -18,6 +18,7 @@ import { NoticesController } from './notices/notices.controller.js';
 import { Notices } from './notices/notices.js';
 import { Answers } from './orders/answers.js';
 import { Changing } from './orders/change.js';
+import { Claims } from './orders/claims.js';
 import { FirmOrdersController } from './orders/firm-orders.controller.js';
 import { Orders } from './orders/read.js';
 import { Sending } from './orders/send.js';
@@ -75,6 +76,7 @@ export class AppModule {
         Orders,
         Changing,
         Answers,
+        Claims,
         Blocking,
         Months,
         Notices,
