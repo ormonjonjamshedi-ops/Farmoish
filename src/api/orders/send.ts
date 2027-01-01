@@ -9,7 +9,7 @@ import { ApiError } from '../errors.js';
 import { field } from '../input.js';
 import { notify } from '../notices/notices.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
-import { approvedFirm } from '../shop/visible.js';
+import { knownFirm } from '../shop/visible.js';
 import { DB } from '../tokens.js';
 import { paymentsOf } from './payments.js';
 import { priced } from './priced.js';
@@ -30,14 +30,18 @@ export class Sending {
 
     return this.db.transaction(async (tx) => {
       // Sends of one shop go one after the other, so a repeat of one finds its order (plan D4).
-      await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, shopId)).for('no key update');
+      const [shop] = await tx.select({ status: accounts.status }).from(accounts).where(eq(accounts.id, shopId)).for('no key update');
+      // Blocked while this send was waiting: the guard let it in before that.
+      if (shop!.status === 'blocked') throw new ApiError(403, 'P26', { reason: 'blocked' });
       const [done] = await tx.select({ id: orders.id, number: orders.number }).from(orders)
         .where(and(eq(orders.shopId, shopId), eq(orders.sendKey, key)));
       if (done) return done;
 
       // Locks in one order: accounts, products, basket lines (plan D5).
-      const [firm] = await tx.select().from(accounts).where(and(eq(accounts.id, firmId), approvedFirm)).for('share');
+      const [firm] = await tx.select().from(accounts).where(and(eq(accounts.id, firmId), knownFirm)).for('share');
       if (!firm) throw new ApiError(404, 'P40');
+      // A blocked firm's lines are «Дигар нест»: the screen that still shows them is out of date.
+      if (firm.status === 'blocked') throw new ApiError(409, 'P48');
       if (!isPayment(payment) || !paymentsOf(firm).includes(payment)) throw new ApiError(400, 'P49', { field: 'payment' });
       const basket = and(eq(basketLines.shopId, shopId), eq(basketLines.firmId, firmId));
       const held = await tx.select().from(products)

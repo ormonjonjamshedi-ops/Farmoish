@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Inject, Param, Post, Query } from '@nestjs/common';
 import { Admin } from '../access/decorators.js';
+import { Blocking } from './blocking.js';
 import { Decisions } from './decisions.js';
 import { AdminQueries } from './queries.js';
 import { Resend } from './resend.js';
@@ -11,6 +12,7 @@ export class AdminController {
     @Inject(AdminQueries) private readonly queries: AdminQueries,
     @Inject(Decisions) private readonly decisions: Decisions,
     @Inject(Resend) private readonly again: Resend,
+    @Inject(Blocking) private readonly blocking: Blocking,
   ) {}
 
   @Get('accounts')
@@ -41,6 +43,16 @@ export class AdminController {
   @Post('accounts/:id/resend')
   resend(@Param('id') id: string) {
     return this.again.run(id);
+  }
+
+  @Post('accounts/:id/block')
+  block(@Param('id') id: string, @Body() body: unknown) {
+    return this.blocking.block(id, body);
+  }
+
+  @Post('accounts/:id/unblock')
+  unblock(@Param('id') id: string) {
+    return this.blocking.unblock(id);
   }
 
   @Post('firms')

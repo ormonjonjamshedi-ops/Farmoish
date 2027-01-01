@@ -68,7 +68,7 @@ describe('blocking', () => {
   });
 
   it('[004-AC49] no reason, no block; [004-AC36] 501 signs are too many', async () => {
-    for (const reason of [undefined, '', '   ']) expect(await block(firm.account.id, reason)).toMatchObject({ status: 400, body: { code: 'P59' } });
+    for (const reason of [null, '', '   ']) expect(await block(firm.account.id, reason)).toMatchObject({ status: 400, body: { code: 'P59' } });
     expect(await block(firm.account.id, 'а'.repeat(501))).toMatchObject({ status: 400, body: { code: 'P38', params: { max: '500' } } });
     expect((await account(firm.account.id)).status).toBe('approved');
     expect((await block(firm.account.id, 'а'.repeat(500))).status).toBe(201);

@@ -10,7 +10,7 @@ import { DB } from '../tokens.js';
 import { canResend, smsFailed } from './sms-state.js';
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const STATUSES: Status[] = ['pending', 'approved', 'rejected'];
+const STATUSES: Status[] = ['pending', 'approved', 'rejected', 'blocked'];
 
 @Injectable()
 export class AdminQueries {
@@ -26,6 +26,7 @@ export class AdminQueries {
       items: rows.map((a) => ({
         id: a.id, role: a.role, name: a.name, phone: a.phone, size: a.size, submittedAt: a.submittedAt, decidedAt: a.decidedAt,
         rejectReason: a.rejectReason, smsFailed: smsFailed(a, this.clock.now()), canResend: canResend(a),
+        ...(a.status === 'blocked' && { blockReason: a.blockReason }),
       })),
     };
   }
@@ -51,6 +52,7 @@ export class AdminQueries {
     return {
       id: a.id, role: a.role, status: a.status, name: a.name, phone: a.phone, size: a.size, address: a.address, lat: a.lat, lng: a.lng,
       rejectReason: a.rejectReason, submittedAt: a.submittedAt, decidedAt: a.decidedAt,
+      ...(a.status === 'blocked' && { blockReason: a.blockReason }),
       documents: attached.filter((f) => f.kind === 'document').map(view),
       photo: photo ? view(photo) : null,
       ...(a.role === 'firm' && { logo: logo ? { id: logo.id } : null }),

@@ -1,11 +1,13 @@
 import type { ShopProduct } from '@farmoish/contracts';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../db/database.js';
 import { accounts, files, products } from '../db/schema.js';
 import { toView } from '../products/view.js';
 
 /** A firm that shops see. Every shop route looks only through these two (plan D3). */
 export const approvedFirm = and(eq(accounts.role, 'firm'), eq(accounts.status, 'approved'));
+/** A firm a basket may still name: a blocked one keeps its lines, all «Дигар нест» (004-AC53). */
+export const knownFirm = and(eq(accounts.role, 'firm'), inArray(accounts.status, ['approved', 'blocked']));
 /** A product that shops see; join `accounts` on its firm. */
 export const visibleProduct = and(eq(products.hidden, false), approvedFirm);
 
