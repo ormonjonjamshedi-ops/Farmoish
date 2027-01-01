@@ -18,8 +18,8 @@ export const newPhone = () => `90${digits(7)}`;
 export const refusedPhone = () => `${REFUSED}${digits(7)}`;
 
 export interface Given {
-  phone: string; role: 'firm' | 'shop' | 'admin'; status: 'pending' | 'approved' | 'rejected'; name: string; size: 'small' | 'large';
-  address: string; lat: number; lng: number; reason: string; lang: 'tg' | 'ru'; password: string; temporary: boolean; smsState: string; submittedAt: Date; decidedAt: Date;
+  phone: string; role: 'firm' | 'shop' | 'admin'; status: 'pending' | 'approved' | 'rejected' | 'blocked'; name: string; size: 'small' | 'large';
+  address: string; lat: number; lng: number; reason: string; blockReason: string; lang: 'tg' | 'ru'; password: string; temporary: boolean; smsState: string; submittedAt: Date; decidedAt: Date;
 }
 
 /** An account or request put straight into the database. */
@@ -27,10 +27,10 @@ export async function givenAccount(change: Partial<Given> = {}) {
   const a = { phone: newPhone(), role: 'shop', status: 'approved', name: 'Мағозаи «Баракат»', temporary: false, smsState: 'sent', submittedAt: new Date(), ...change };
   const shop = a.role === 'shop' ? { address: 'Душанбе, кӯчаи Рӯдакӣ 84', lat: 38.56, lng: 68.79 } : {};
   const { rows } = await db.query<{ id: string }>(
-    `insert into accounts (phone, role, status, name, size, address, lat, lng, reject_reason, lang, password_hash, password_is_temporary, sms_state, submitted_at, decided_at)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) returning id`,
+    `insert into accounts (phone, role, status, name, size, address, lat, lng, reject_reason, lang, password_hash, password_is_temporary, sms_state, submitted_at, decided_at, block_reason)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning id`,
     [`+992${a.phone}`, a.role, a.status, a.name, a.size, a.address ?? shop.address, a.lat ?? shop.lat, a.lng ?? shop.lng, a.reason, a.lang,
-      a.password && (await hashPassword(a.password)), a.temporary, a.smsState, a.submittedAt, a.decidedAt ?? (a.status === 'pending' ? null : new Date())],
+      a.password && (await hashPassword(a.password)), a.temporary, a.smsState, a.submittedAt, a.decidedAt ?? (a.status === 'pending' ? null : new Date()), a.blockReason ?? (a.status === 'blocked' ? 'Ҳуҷҷат кӯҳна шуд' : null)],
   );
   return { ...a, id: rows[0]!.id };
 }
@@ -143,3 +143,8 @@ export async function givenOrder(shopId: string, firmId: string, products: Given
   }
   return { id: rows[0]!.id, number };
 }
+
+/** A notification, put straight into the database. */
+export const givenNotice = (accountId: string, orderId: string, code: string, change: { day?: string; reason?: string; minutesAgo?: number; read?: boolean } = {}) => db.query(
+  `insert into notices (account_id, order_id, code, day, reason, created_at, read_at) values ($1,$2,$3,$4,$5, now() - make_interval(mins => $6), case when $7 then now() end)`,
+  [accountId, orderId, code, change.day ?? null, change.reason ?? null, change.minutesAgo ?? 0, change.read ?? false]);
