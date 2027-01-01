@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { dushanbeDay } from '../src/contracts/product.js';
 import { db, givenAccount, givenClaim, givenConfirmed, givenOrder, givenProduct, signIn, type GivenClaim } from './fixtures.js';
-import { button, shot, text } from './helpers.js';
+import { button, fakeTiles, shot, text } from './helpers.js';
 
 const day = (after: number) => dushanbeDay(new Date(Date.now() + after * 86_400_000));
 const MONTHS = ['январ', 'феврал', 'март', 'апрел', 'май', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр'];
@@ -37,6 +37,8 @@ const both = async (context: BrowserContext, page: Page, g: Given, look: () => P
   }
 };
 const two: Omit<GivenClaim, 'answerBy'> = { lines: [{ place: 0, quantity: 2, reason: 'broken' }, { place: 1, quantity: 2, reason: 'short' }], comment: 'Ду халта дарида' };
+
+test.beforeEach(async ({ page }) => { await fakeTiles(page); });
 
 test('[005-AC1] [005-AC2] whoever confirmed is shown to both', async ({ page, context }) => {
   for (const [side, code, ac] of [['firm', 'P89', '005-AC1'], ['shop', 'P90', '005-AC2']] as const) {

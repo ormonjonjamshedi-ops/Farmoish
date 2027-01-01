@@ -2,13 +2,13 @@ import type { ShopOrder } from '@farmoish/contracts';
 import { redirect } from 'next/navigation';
 import { currentLang } from '../../../../i18n/lang';
 import { ui } from '../../../../i18n/ui';
-import { readApi, requireShop } from '../../../../lib/server-api';
+import { currentAccount, readApi } from '../../../../lib/server-api';
 import { AppShell } from '../../../../ui/app-shell';
 import { ReturnForm } from './form';
 
-/** The shop chooses what it sends back (005-AC13). An order that takes no return shows itself instead. */
+/** The shop chooses what it sends back (005-AC13), a blocked one too (005-AC36). An order that takes no return shows itself instead. */
 export default async function Return({ params }: { params: Promise<{ id: string }> }) {
-  await requireShop();
+  if ((await currentAccount()).role !== 'shop') redirect('/no-access');
   const id = encodeURIComponent((await params).id);
   const order = await readApi<ShopOrder>(`/shop/orders/${id}`);
   if (!order.can.claim) redirect(`/orders/${id}?moved=1`);

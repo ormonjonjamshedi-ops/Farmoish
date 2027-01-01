@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { dushanbeDay } from '../src/contracts/product.js';
 import { db, givenAccount, givenConfirmed, givenOrder, givenProduct, signIn } from './fixtures.js';
-import { breakApi, button, repairApi, sees, shot, text } from './helpers.js';
+import { breakApi, button, fakeTiles, repairApi, sees, shot, text } from './helpers.js';
 
 const day = (after: number) => dushanbeDay(new Date(Date.now() + after * 86_400_000));
 const RECEIVED = 'Гирифтам, ҳамааш дуруст';
@@ -33,6 +33,8 @@ const sure = async (page: Page, name: string) => {
   await button(page, name).click();
   await button(page, YES).click();
 };
+
+test.beforeEach(async ({ page }) => { await fakeTiles(page); });
 
 test('[005-AC1] [005-AC3] [005-AC4] the firm confirms after P71, the shop sees it and P73, then it is done', async ({ page, context }) => {
   const g = await given();

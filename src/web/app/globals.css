@@ -336,7 +336,7 @@ img.ring { object-fit: contain; }
 }
 .comment { white-space: pre-wrap; overflow-wrap: anywhere; }
 .note span { min-width: 0; overflow-wrap: anywhere; }
-.order-line .tag { justify-self: start; }
+.order-line .tag { justify-self: start; white-space: normal; }
 .claim-line { border: 0; margin: 0; min-width: 0; display: grid; gap: 12px; }
 .claim-pick { display: grid; grid-template-columns: auto 64px minmax(0, 1fr); gap: 12px; align-items: center; }
 .claim-pick input { width: 24px; height: 24px; }
