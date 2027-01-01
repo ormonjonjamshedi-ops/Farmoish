@@ -12,6 +12,7 @@ import { PasswordReset } from './auth/reset.js';
 import { ResetController } from './auth/reset.controller.js';
 import { Sessions } from './auth/sessions.js';
 import { Logos } from './me/logo.js';
+import { Answers } from './orders/answers.js';
 import { Changing } from './orders/change.js';
 import { FirmOrdersController } from './orders/firm-orders.controller.js';
 import { Orders } from './orders/read.js';
@@ -69,6 +70,7 @@ export class AppModule {
         Sending,
         Orders,
         Changing,
+        Answers,
       ],
     };
   }

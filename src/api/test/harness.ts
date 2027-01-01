@@ -18,6 +18,7 @@ export class FakeClock implements Clock {
   private time = Date.parse('2027-01-01T08:00:00Z');
   now() { return new Date(this.time); }
   advance(ms: number) { this.time += ms; }
+  set(time: string) { this.time = Date.parse(time); }
 }
 
 export class FakeSms implements SmsSender {

@@ -10,7 +10,7 @@ let o: Awaited<ReturnType<typeof ordersOf>>;
 let firm: Awaited<ReturnType<TestApp['signIn']>>;
 beforeAll(async () => { t = await startApp(); });
 afterAll(async () => { await t.close(); });
-beforeEach(async () => { await t.reset(); o = await ordersOf(t); firm = await t.signIn({ role: 'firm' }); });
+beforeEach(async () => { await t.reset(); t.clock.set('2027-01-01T08:00:00Z'); o = await ordersOf(t); firm = await t.signIn({ role: 'firm' }); });
 
 const DAY = 24 * 3600_000;
 /** A new order of the shop to the firm; the clock stands at 1 January 2027, 13:00 in Dushanbe. */
