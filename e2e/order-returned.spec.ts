@@ -36,6 +36,12 @@ const both = async (context: BrowserContext, page: Page, g: Given, look: () => P
     await look();
   }
 };
+/** The main list as it stands on the paper: to be seen there, not merely in the page. */
+const onPaper = async (page: Page, line: string, sum: string) => {
+  await expect(goods(page).getByText(line, { exact: true })).toBeVisible();
+  await expect(goods(page).locator('.total')).toBeVisible();
+  await expect(goods(page).locator('.total')).toHaveText(`Ҳамагӣ: ${sum}`);
+};
 const two: Omit<GivenClaim, 'answerBy'> = { lines: [{ place: 0, quantity: 2, reason: 'broken' }, { place: 1, quantity: 2, reason: 'short' }], comment: 'Ду халта дарида' };
 
 test.beforeEach(async ({ page }) => { await fakeTiles(page); });
@@ -88,6 +94,7 @@ test('[005-AC22] [005-AC27] after a part was accepted: the rest above, the retur
   });
   await shot(page, '005-AC22');
   await page.emulateMedia({ media: 'print' });
+  await onPaper(page, '3 × 120,00 сомонӣ', '360,00 сомонӣ');
   for (const part of ['Орди навъи аъло', '2 × 120,00 сомонӣ', 'Вайрон', 'Равған 5 л', '2 × 12,50 сомонӣ', 'Кам омад']) await expect(back(page).getByText(part, { exact: true }), part).toBeVisible();
   for (const unit of await back(page).getByText('Штук', { exact: true }).all()) await expect(unit).toBeVisible();
   await expect(back(page).getByText('Штук', { exact: true })).toHaveCount(2);
@@ -107,7 +114,7 @@ test('[005-AC23] [005-AC27] everything accepted: «Возврат», goods and s
   await shot(page, '005-AC23');
   await page.emulateMedia({ media: 'print' });
   await tag(page, 'Возврат');
-  await expect(goods(page).getByText('5 × 120,00 сомонӣ', { exact: true })).toBeVisible();
+  await onPaper(page, '5 × 120,00 сомонӣ', '625,00 сомонӣ');
   await expect(back(page).getByText('5 × 120,00 сомонӣ', { exact: true })).toBeVisible();
   await shot(page, '005-AC27', '-all-print');
 });
@@ -126,8 +133,7 @@ test('[005-AC24] [005-AC41] a waiting or rejected return stays on the page and o
     await open(context, page, g, 'shop');
     await page.emulateMedia({ media: 'print' });
     await expect(back(page)).toBeHidden();
-    await expect(goods(page)).toContainText('5 × 120,00 сомонӣ');
-    await expect(goods(page)).toContainText('Ҳамагӣ: 625,00 сомонӣ');
+    await onPaper(page, '5 × 120,00 сомонӣ', '625,00 сомонӣ');
   }
   await shot(page, '005-AC41');
 });

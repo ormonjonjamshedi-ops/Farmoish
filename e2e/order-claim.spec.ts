@@ -28,20 +28,20 @@ async function open(context: BrowserContext, page: Page, g: Given, side: 'shop' 
   await page.goto(`/orders/${g.order.id}`);
   await expect(button(page, 'Чоп')).toBeEnabled();
 }
-/** The firm says «Расондам» on its own screen. */
+const main = (page: Page) => page.getByRole('main');
+const stored = async (g: Given) => (await db.query<{ status: string; claim_comment: string | null; version: number }>(
+  'select status, claim_comment, version from orders where id = $1', [g.order.id])).rows[0]!;
+/** The firm says «Расондам» on its own screen; it is saved when this returns. */
 async function delivered(browser: Browser, g: Given) {
+  const { version } = await stored(g);
   const other = await browser.newContext();
   const firm = await other.newPage();
   await open(other, firm, g, 'firm');
   await button(firm, 'Расондам').click();
   await button(firm, 'Тасдиқ кардан').click();
-  await expect(button(firm, 'Расондам')).toHaveCount(0);
-  await expect(button(firm, 'Тасдиқ кардан')).toHaveCount(0);
+  await expect.poll(async () => (await stored(g)).version).toBe(version + 1);
   await other.close();
 }
-const main = (page: Page) => page.getByRole('main');
-const stored = async (g: Given) => (await db.query<{ status: string; claim_comment: string | null; version: number }>(
-  'select status, claim_comment, version from orders where id = $1', [g.order.id])).rows[0]!;
 const form = async (context: BrowserContext, page: Page, g: Given, from = SHORT) => {
   await open(context, page, g);
   await page.getByRole('link', { name: from }).click();
