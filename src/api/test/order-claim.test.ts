@@ -48,8 +48,8 @@ describe('the shop returns goods', () => {
 
   it('[005-AC16] a quantity that is not a whole number from 1 to the ordered one', async () => {
     const o = await accepted();
-    for (const quantity of ['', '0', '1.5', 'x', -1, 6, null]) {
-      expect(await d.by('shop', 'claim', o.id, { lines: [line(o.big, quantity)] }), String(quantity)).toMatchObject({ status: 400, body: { code: 'P76', params: { count: '5' } } });
+    for (const quantity of ['', '0', '1.5', 'x', -1, 6, null, [2], { toString: null }]) {
+      expect(await d.by('shop', 'claim', o.id, { lines: [line(o.big, quantity)] }), JSON.stringify(quantity)).toMatchObject({ status: 400, body: { code: 'P76', params: { count: '5' } } });
     }
     expect(await d.by('shop', 'claim', o.id, { lines: [line(o.big, '5'), line(o.small, 3)] })).toMatchObject({ body: { code: 'P76', params: { count: '2' } } });
     expect(await t.db.select().from(orderClaimLines)).toEqual([]);
@@ -142,10 +142,10 @@ describe('the shop returns goods', () => {
     for (const id of [o.id, fresh]) expect(await d.by('shop', 'claim', id, { lines: [line(o.big)] })).toMatchObject(p52);
   });
 
-  it("a line of another order, or one named twice, is a change meanwhile", async () => {
+  it('[005-AC30] a line of another order, or one named twice, is a change meanwhile', async () => {
     const o = await accepted();
     const other = await accepted();
-    for (const lines of [[line(other.big)], [line(o.big), line(o.big)], [{ quantity: 1, reason: 'short' }]]) {
+    for (const lines of [[line(other.big)], [line(o.big), line(o.big)], [{ quantity: 1, reason: 'short' }], [{ ...line(o.big), id: { toString: null } }]]) {
       expect(await d.by('shop', 'claim', o.id, { lines })).toMatchObject(p52);
     }
   });

@@ -344,6 +344,14 @@ describe('Must NOT, delivery and return', () => {
     }
   });
 
+  it('[005-AC38] a stranger gets P26 whatever was sent, also what cannot be read as text', async () => {
+    const { ids } = await everyStatus();
+    const { cookie } = await t.signIn({ role: 'shop' });
+    const odd = { toString: null };
+    const lines = [null, 'x', { id: odd }, { id: 'x', quantity: odd }, { id: 'x', quantity: 1, reason: odd }];
+    await refuses(cookie, lines.map((line) => ['POST', `/shop/orders/${ids.accepted}/claim`, { version: 1, lines: [line], comment: odd }]));
+  });
+
   it("[005-AC39] the other role's move is refused on an own order in every status", async () => {
     const { d, ids } = await everyStatus();
     for (const [status, id] of Object.entries(ids)) {
