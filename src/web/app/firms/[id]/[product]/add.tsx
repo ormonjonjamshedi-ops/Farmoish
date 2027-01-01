@@ -3,14 +3,13 @@
 import { parseQuantity, unitPrice, UNITS, type MessageKey, type ShopProduct, type ShopProductPage, type Unit } from '@farmoish/contracts';
 import { useState, type FormEvent } from 'react';
 import { useText } from '../../../../i18n/context';
+import { newKey } from '../../../../lib/key';
 import { callApi } from '../../../../lib/api';
 import { changeBasket, useBasketNow } from '../../../../ui/basket-now';
 import { FieldError, Note, Submit } from '../../../../ui/parts';
 import { Quantity } from '../../../../ui/quantity';
 import { Failure, useSend } from '../../../../ui/send';
 
-/** randomUUID needs HTTPS, this works without. */
-const newKey = () => '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0]! & (15 >> (Number(c) / 4)))).toString(16));
 
 /** Unit, quantity and «Ба корзина». One tap adds once; what was typed stays after a failure (003-AC15 … AC20). */
 export function Add({ product, inBasket }: { product: ShopProduct; inBasket: Record<Unit, number> }) {
