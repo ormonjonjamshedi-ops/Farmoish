@@ -334,3 +334,6 @@ img.ring { object-fit: contain; }
   .card { padding: 8px 0; border-radius: 0; }
   .order-line { break-inside: avoid; }
 }
+.comment { white-space: pre-wrap; overflow-wrap: anywhere; }
+.note span { min-width: 0; overflow-wrap: anywhere; }
+.order-line .tag { justify-self: start; }
