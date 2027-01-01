@@ -149,9 +149,9 @@ test('[004-AC53] a blocked firm is gone for shops and its products are «Диг�
 
 test('[004-AC54] accepted orders go on for both sides', async ({ page, context }) => {
   const g = await pair(shut, shut);
-  const taken = { status: 'accepted', acceptedOn: day(-3), deliveryDay: day(-1) } as const;
-  const back = await givenOrder(g.shop.id, g.firm.id, [g.product], taken);
-  const late = await givenOrder(g.shop.id, g.firm.id, [g.product], taken);
+  const taken = (on: number, deliver: number) => ({ status: 'accepted', acceptedOn: day(on), deliveryDay: day(deliver) }) as const;
+  const back = await givenOrder(g.shop.id, g.firm.id, [g.product], taken(0, 1));
+  const late = await givenOrder(g.shop.id, g.firm.id, [g.product], taken(-3, -1));
   await as(context, page, g.firm.id, `/orders/${back.id}`);
   await expect(button(page, 'Рӯзи дигар')).toBeVisible();
   await shot(page, '004-AC54');

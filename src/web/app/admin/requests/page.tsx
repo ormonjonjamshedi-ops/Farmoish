@@ -10,9 +10,9 @@ import { Icon } from '../../../ui/icons';
 import { RoleTag } from '../../../ui/parts';
 import { MessageState } from './message-state';
 
-const icons = { pending: 'clock', approved: 'check', rejected: 'close' } as const;
+const icons = { pending: 'clock', approved: 'check', rejected: 'close', blocked: 'lock' } as const;
 
-/** Three lists behind three cards: waiting (oldest first), approved and rejected (newest answer first). */
+/** Four lists behind four cards: waiting (oldest first), approved, rejected and blocked (newest answer first). */
 export default async function Requests({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const lang = await currentLang();
   const t = ui[lang];
@@ -24,6 +24,7 @@ export default async function Requests({ searchParams }: { searchParams: Promise
     pending: [t.category, t.name, t.number, t.sentAt, ''],
     approved: [t.category, t.name, t.number, t.date, t.size, 'SMS'],
     rejected: [t.category, t.name, t.number, t.date, t.reason, 'SMS'],
+    blocked: [t.category, t.name, t.number, t.reason, ''],
   }[status];
 
   return (
@@ -45,11 +46,12 @@ export default async function Requests({ searchParams }: { searchParams: Promise
               <span className="who"><RoleTag role={row.role} /></span>
               <Link className="title" href={`/admin/requests/${row.id}`}>{row.name}</Link>
               <span className="muted">{showPhone(row.phone)}</span>
-              <time className="muted when">{showDate(row.decidedAt ?? row.submittedAt, lang)}</time>
-              {status === 'pending' && <span className="open"><Icon name="next" size={20} /></span>}
+              {status !== 'blocked' && <time className="muted when">{showDate(row.decidedAt ?? row.submittedAt, lang)}</time>}
+              {status === 'blocked' && <span className="full">{row.blockReason}</span>}
+              {(status === 'pending' || status === 'blocked') && <span className="open"><Icon name="next" size={20} /></span>}
               {status === 'approved' && <span className="size">{row.size && t[row.size]}</span>}
               {status === 'rejected' && <span className="full">{row.rejectReason}</span>}
-              {status !== 'pending' && <MessageState id={row.id} smsFailed={row.smsFailed} canResend={row.canResend} />}
+              {(status === 'approved' || status === 'rejected') && <MessageState id={row.id} smsFailed={row.smsFailed} canResend={row.canResend} />}
             </article>
           ))}
         </div>

@@ -48,7 +48,7 @@ export function Bell({ unread, here }: { unread: number; here: boolean }) {
   const t = useText();
   return (
     <Link className="bell" href="/notices" aria-label={unread ? `${t.notices}: ${unread}` : t.notices} aria-current={here ? 'page' : undefined}>
-      <Icon name="bell" size={24} />{unread > 0 && <span className="dot">{unread > 99 ? '99+' : unread}</span>}
+      <Icon name="bell" size={24} />{unread > 0 && <span className="unread-count">{unread > 99 ? '99+' : unread}</span>}
     </Link>
   );
 }

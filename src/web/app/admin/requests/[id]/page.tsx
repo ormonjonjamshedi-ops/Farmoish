@@ -7,6 +7,8 @@ import { mapTiles } from '../../../../lib/tiles';
 import { Fact, FirmCard, PhotoCard, ShopCards, WhoCard } from '../../../../ui/account-cards';
 import { AppShell } from '../../../../ui/app-shell';
 import { Answer } from './answer';
+import { Block } from './block';
+import { Months } from './months';
 
 /** Everything the admin needs to answer one request (AC29, AC30). */
 export default async function OneRequest({ params }: { params: Promise<{ id: string }> }) {
@@ -14,6 +16,7 @@ export default async function OneRequest({ params }: { params: Promise<{ id: str
   const t = ui[lang];
   const request = await readApi<RequestDetails>(`/admin/accounts/${encodeURIComponent((await params).id)}`);
   const shop = request.role === 'shop';
+  const member = request.status === 'approved' || request.status === 'blocked';
   return (
     <AppShell place="requests" title={request.name} back={listOf(request.status)}>
       <div className="columns">
@@ -28,6 +31,8 @@ export default async function OneRequest({ params }: { params: Promise<{ id: str
           {shop && <PhotoCard photo={request.photo} />}
           {!shop && request.status === 'approved' && <FirmCard id={request.id} logo={request.logo} />}
           <Answer request={request} />
+          {!shop && member && <Months firmId={request.id} lang={lang} />}
+          {member && <Block key={request.status} account={request} />}
         </div>
       </div>
     </AppShell>

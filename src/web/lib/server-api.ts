@@ -18,9 +18,9 @@ export interface Me {
 export const askApi = async (path: string) =>
   fetch(`${API_URL}/api${path}`, { headers: { cookie: (await headers()).get('cookie') ?? '' }, cache: 'no-store' });
 
-/** Where a refused person belongs: an ended session signs in again (AC52, AC53), anyone else has no access (AC56, AC57). */
+/** Where a refused person belongs: an ended session signs in again (AC52, AC53), a blocked one sees why (004-AC52), anyone else has no access (AC56, AC57). */
 export const refusedTo = (status: number, refusal: Partial<ApiFailure>) =>
-  status === 401 && refusal.reason === 'ended' ? '/login' : status === 401 || status === 403 ? '/no-access' : null;
+  status === 401 && refusal.reason === 'ended' ? '/login' : status === 403 && refusal.reason === 'blocked' ? '/blocked' : status === 401 || status === 403 ? '/no-access' : null;
 
 /** The data of a page. A refusal opens the page it belongs to, a failure opens error.tsx. */
 export async function readApi<T>(path: string): Promise<T> {
@@ -56,12 +56,15 @@ export async function requireAdmin() {
 export async function requireFirm() {
   const me = await currentAccount();
   if (me.role !== 'firm') redirect('/no-access');
+  if (me.blockReason) redirect('/blocked');
   return me;
 }
 
 export async function requireShop() {
-  if ((await currentAccount()).role !== 'shop') redirect('/no-access');
+  const me = await currentAccount();
+  if (me.role !== 'shop') redirect('/no-access');
+  if (me.blockReason) redirect('/blocked');
 }
 
-/** The first page of each role (003 plan D11). */
-export const homeOf = (me: Me) => ({ admin: '/admin/requests', shop: '/firms', firm: '/profile' })[me.role];
+/** The first page of each role (003 plan D11); a blocked shop has its orders left (004-AC52). */
+export const homeOf = (me: Me) => ({ admin: '/admin/requests', shop: me.blockReason ? '/orders' : '/firms', firm: '/profile' })[me.role];

@@ -9,10 +9,10 @@ import { Bell, useAccountNow } from './bell';
 import { useReady } from './hydration';
 import { Icon, type IconName } from './icons';
 import { LangSwitch } from './lang-switch';
-import { Logo, Mark } from './parts';
+import { Logo, Mark, Note } from './parts';
 import { Failure, useSend } from './send';
 
-type Place = 'requests' | 'new-firm' | 'catalogue' | 'profile' | 'firms' | 'basket' | 'orders' | 'notices';
+type Place = 'requests' | 'new-firm' | 'catalogue' | 'profile' | 'firms' | 'basket' | 'orders' | 'notices' | 'blocked';
 /** `role` gives a page both kinds of account have its menu; every other page says by `place` whose it is. */
 interface Props { place: Place; title: string; back?: string; role?: 'firm' | 'shop'; children: ReactNode }
 
@@ -73,6 +73,7 @@ export function AppShell({ place, title, back, role, children }: Props) {
             </div>
           </div>
           <Failure failure={failure} retry={signOut} />
+          {now?.blockReason && place !== 'blocked' && <div className="no-print"><Note code="P58" icon="lock" values={{ reason: now.blockReason }} /></div>}
           {children}
         </main>
       </div>

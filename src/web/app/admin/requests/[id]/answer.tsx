@@ -22,7 +22,8 @@ export function Answer({ request }: { request: RequestDetails }) {
 function Decided({ request }: { request: RequestDetails }) {
   const t = useText();
   const lang = useLang();
-  const approved = request.status === 'approved';
+  // Only an approved account can be blocked; that state has its own card.
+  const approved = request.status !== 'rejected';
   return (
     <>
       <h2>{t.answer}</h2>
