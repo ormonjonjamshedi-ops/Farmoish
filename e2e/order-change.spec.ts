@@ -66,6 +66,7 @@ test('[004-AC24] nothing changed: the order stays as it was sent', async ({ page
   await expect(page.getByText(text('P68'))).toHaveCount(0);
   await expect(page.getByRole('main')).toContainText('277,50 сомонӣ');
   await same(s.order.id);
+  await shot(page, '004-AC24');
 });
 
 test('[004-AC25] nothing left is P54', async ({ page, context }) => {

@@ -197,3 +197,5 @@ API tests are in `src/api/test/`, browser tests in `e2e/`.
 - 2027-01-01 — created.
 - 2027-01-01 — T7: `PUT /api/shop/orders/:id` also takes `gone: string[]`, the lines the screen showed as «Дигар нест»; without it a product that came back between opening and saving cannot be told from one the shop removed (D3).
 - 2027-01-01 — T14 STOP: the owner saw the basket, the list and the накладной (390, 1440 px, paper) and answered «Маъқул, давом деҳ».
+- 2027-01-01 — Tests changed after their red commit: [004-AC31] (P56 names the last day), [004-AC54] (the promised day was over, so «Рӯзи дигар» is rightly not offered), [004-AC45] (the fixture wrote microseconds, which the API never does), [004-AC60], [004-AC61] e2e (wrong expectations of the test itself).
+- 2027-01-01 — T18, T19: [004-AC53] e2e and the API sweep [004-AC59] … [004-AC63] passed before new code: T2–T11 already covered them.

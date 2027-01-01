@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { dushanbeDay } from '../src/contracts/product.js';
 import { db, givenAccount, givenOrder, givenProduct, signIn } from './fixtures.js';
-import { breakApi, button, repairApi, sees, shot, text } from './helpers.js';
+import { breakApi, button, fakeTiles, repairApi, sees, shot, text } from './helpers.js';
 
 const day = (after: number) => dushanbeDay(new Date(Date.now() + after * 86_400_000));
 const MONTHS = ['январ', 'феврал', 'март', 'апрел', 'май', 'июн', 'июл', 'август', 'сентябр', 'октябр', 'ноябр', 'декабр'];
@@ -25,6 +25,8 @@ const status = async (g: Given) => (await db.query<{ status: string }>('select s
 const actions = ['Қабул кардан', 'Рӯзи дигар', 'Возврат кардан', 'Бекор кардани заявка'];
 const offers = async (page: Page, names: string[]) => { for (const name of actions) await expect(button(page, name), name).toHaveCount(names.includes(name) ? 1 : 0); };
 const choose = (page: Page, after: number) => page.locator('.choice', { hasText: shown(after) }).click();
+
+test.beforeEach(async ({ page }) => { await fakeTiles(page); });
 
 test('[004-AC29] the shop cancels a new order after P55', async ({ page, context }) => {
   const g = await given();
