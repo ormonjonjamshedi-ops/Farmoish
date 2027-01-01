@@ -25,6 +25,10 @@ const main = (page: Page) => page.getByRole('main');
 const tag = (page: Page, name: string) => expect(page.locator('.tag', { hasText: name })).toBeVisible();
 const stored = async (g: Given) => (await db.query<{ status: string; firm_confirmed_at: Date | null; shop_confirmed_at: Date | null; version: number }>(
   'select status, firm_confirmed_at, shop_confirmed_at, version from orders where id = $1', [g.order.id])).rows[0]!;
+/** No button of any action on the order. */
+const noActions = async (page: Page) => {
+  for (const name of [DELIVERED, RECEIVED, YES, 'Қабул кардан', 'Рӯзи дигар', 'Возврат кардан', 'Бекор кардани заявка']) await expect(button(page, name), name).toHaveCount(0);
+};
 const sure = async (page: Page, name: string) => {
   await button(page, name).click();
   await button(page, YES).click();
@@ -52,7 +56,7 @@ test('[005-AC1] [005-AC3] [005-AC4] the firm confirms after P71, the shop sees i
   await shot(page, '005-AC3');
   await open(context, page, g, 'firm');
   await tag(page, 'Успешно');
-  await expect(main(page).getByRole('button')).toHaveCount(1);
+  await noActions(page);
 });
 
 test('[005-AC2] [005-AC6] [005-AC5] the shop confirms first, after P72, before the promised day', async ({ page, context }) => {
@@ -188,7 +192,8 @@ test('[005-AC40] nothing to confirm on a done order', async ({ page, context }) 
   await db.query("update orders set status = 'done', done_at = now() where id = $1", [g.order.id]);
   for (const side of ['firm', 'shop'] as const) {
     await open(context, page, g, side);
-    await expect(main(page).getByRole('button')).toHaveCount(1);
+    await tag(page, 'Успешно');
+    await noActions(page);
   }
   await shot(page, '005-AC40');
 });

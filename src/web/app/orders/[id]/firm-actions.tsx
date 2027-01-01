@@ -8,23 +8,26 @@ import { useEarlyChoice } from '../../../ui/hydration';
 import { FieldError, Note, Submit, TextArea } from '../../../ui/parts';
 import { Failure } from '../../../ui/send';
 import { useAct } from './act';
+import { ConfirmAsk } from './confirm';
 
 /** The firm's answer to an order: a day, another day, a return (004-AC30 … AC35). */
 export function FirmActions({ order }: { order: FirmOrder }) {
   const t = useText();
-  const [asking, setAsking] = useState<'day' | 'return'>();
+  const [asking, setAsking] = useState<'day' | 'return' | 'confirm'>();
   const [day, setDay] = useState<string>();
   const [reason, setReason] = useState('');
-  const { busy, failure, setFailure, wrong, setWrong, act } = useAct('firm', order);
+  const action = useAct('firm', order);
+  const { busy, failure, setFailure, wrong, setWrong, act } = action;
   const { can, days } = order;
-  if (!can.accept && !can.day && !can.return) return null;
+  if (!can.accept && !can.day && !can.return && !can.confirm) return null;
 
-  const turn = (to?: 'day' | 'return') => { setAsking(to); setFailure(undefined); setWrong(undefined); };
+  const turn = (to?: 'day' | 'return' | 'confirm') => { setAsking(to); setFailure(undefined); setWrong(undefined); };
   const choice = days && <DayChoice days={days} value={day} wrong={wrong?.code === 'P56'} onChange={(next) => { setDay(next); setWrong(undefined); }} />;
   const sendDay = (action: 'accept' | 'day') => () => (day ? act(action, { day }) : setWrong({ code: 'P56' }));
   const giveBack = () => act('return', { reason });
   const back = <button type="button" className="button plain" disabled={busy} onClick={() => turn()}>{t.no}</button>;
 
+  if (asking === 'confirm') return <ConfirmAsk side="firm" order={order} action={action} onNo={() => turn()} />;
   if (asking === 'return') {
     return (
       <section className="card no-print">
@@ -56,6 +59,7 @@ export function FirmActions({ order }: { order: FirmOrder }) {
           <Submit type="button" busy={busy} busyText={t.sending} onClick={sendDay('accept')}>{t.accept}</Submit>
         </>
       )}
+      {can.confirm && <Submit type="button" busy={false} onClick={() => turn('confirm')}>{t.delivered}</Submit>}
       {can.day && <Submit type="button" kind="plain" busy={false} onClick={() => turn('day')}>{t.otherDay}</Submit>}
       {can.return && <Submit type="button" kind="danger" busy={false} disabled={busy} onClick={() => turn('return')}>{t.giveBack}</Submit>}
     </section>
