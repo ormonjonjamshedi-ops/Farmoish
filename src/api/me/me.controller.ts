@@ -6,13 +6,28 @@ import type { Db } from '../db/database.js';
 import { accounts, files } from '../db/schema.js';
 import { readPicture } from '../files/upload.js';
 import { langFrom } from '../input.js';
+import { Notices } from '../notices/notices.js';
 import { DB } from '../tokens.js';
 import { Logos } from './logo.js';
 import { paymentFrom } from './payment.js';
 
 @Controller('me')
 export class MeController {
-  constructor(@Inject(DB) private readonly db: Db, @Inject(Logos) private readonly logos: Logos) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(Logos) private readonly logos: Logos,
+    @Inject(Notices) private readonly notices: Notices,
+  ) {}
+
+  /** What every page asks for again and again: the number on the bell, and whether the account is blocked (plan D11). */
+  @Get('state')
+  @SignedIn()
+  @AllowTemporaryPassword()
+  @AllowBlocked()
+  async state(@Session() session: CurrentSession) {
+    const [account] = await this.db.select({ status: accounts.status, blockReason: accounts.blockReason }).from(accounts).where(eq(accounts.id, session.accountId));
+    return { unread: await this.notices.unread(session.accountId), blockReason: account!.status === 'blocked' ? account!.blockReason : null };
+  }
 
   @Get()
   @SignedIn()

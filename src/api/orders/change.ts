@@ -8,6 +8,7 @@ import { ApiError } from '../errors.js';
 import { FILES, removeUnused, type FileStore } from '../files/store.js';
 import { dropPhoto } from '../files/unused.js';
 import { field } from '../input.js';
+import { notify } from '../notices/notices.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
 import { DB } from '../tokens.js';
 import { paymentsOf } from './payments.js';
@@ -86,6 +87,7 @@ export class Changing {
       // A picture that only this order still showed is not needed any more.
       const names: string[] = [];
       for (const photoId of new Set(lines.map(({ line }) => line.photoId))) names.push(...(await dropPhoto(tx, photoId)));
+      await notify(tx, { accountId: order.firmId, orderId: order.id, code: 'P62', createdAt: this.clock.now() });
       return { changed: true, names };
     });
     await removeUnused(this.store, names);

@@ -7,6 +7,7 @@ import type { Db } from '../db/database.js';
 import { accounts, basketLines, orderLines, orders, products } from '../db/schema.js';
 import { ApiError } from '../errors.js';
 import { field } from '../input.js';
+import { notify } from '../notices/notices.js';
 import { CLOCK, type Clock } from '../ports/clock.js';
 import { approvedFirm } from '../shop/visible.js';
 import { DB } from '../tokens.js';
@@ -55,8 +56,9 @@ export class Sending {
       if (!counted.length || !sameAsSeen(seen, now)) throw new ApiError(409, 'P48');
 
       const total = counted.reduce((sum, { line, price }) => sum + price * line.quantity, 0);
+      const sentAt = this.clock.now();
       const order = await this.numbered((number) => tx.insert(orders)
-        .values({ number, shopId, firmId, sendKey: key, status: 'sent', payment, total, sentAt: this.clock.now() })
+        .values({ number, shopId, firmId, sendKey: key, status: 'sent', payment, total, sentAt })
         .onConflictDoNothing({ target: orders.number })
         .returning({ id: orders.id, number: orders.number }));
       await tx.insert(orderLines).values(counted.map(({ line, product, price, pieces }, place) => ({
@@ -64,6 +66,7 @@ export class Sending {
         unit: line.unit, piecesPerBox: pieces, quantity: line.quantity, price,
       })));
       await tx.delete(basketLines).where(inArray(basketLines.id, counted.map(({ line }) => line.id)));
+      await notify(tx, { accountId: firmId, orderId: order.id, code: 'P61', createdAt: sentAt });
       return order;
     });
   }
